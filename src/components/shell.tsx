@@ -35,10 +35,10 @@ export async function Shell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2">
             <span className="font-serif text-[1.7rem] leading-none tracking-tight">
-              Ledger
+              Finance
             </span>
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-copper">
-              Lending
+              Management
             </span>
           </Link>
           <div className="flex shrink-0 items-center gap-1">

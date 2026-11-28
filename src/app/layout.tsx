@@ -21,7 +21,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Lending Ledger",
+  title: "Finance Management",
   description:
     "Track money you have given and the interest you receive each month.",
   robots: { index: false, follow: false },

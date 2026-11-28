@@ -1,4 +1,4 @@
-# Lending Ledger
+# Finance Management
 
 A private ledger for money you lend: who has it, the interest you receive each month, and the payments they make.
 

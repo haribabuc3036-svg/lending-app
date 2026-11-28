@@ -32,10 +32,10 @@ export async function generateMetadata({
   try {
     await connection();
     const loan = isUuid(id) ? await getLoan(id) : null;
-    if (!loan) return { title: "Lending Ledger" };
-    return { title: `${formatDate(loan.givenOn)} · ${loan.borrowerName} · Lending Ledger` };
+    if (!loan) return { title: "Finance Management" };
+    return { title: `${formatDate(loan.givenOn)} · ${loan.borrowerName} · Finance Management` };
   } catch {
-    return { title: "Lending Ledger" };
+    return { title: "Finance Management" };
   }
 }
 

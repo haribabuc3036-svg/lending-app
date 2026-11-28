@@ -35,13 +35,13 @@ export async function generateMetadata({
     await connection();
     const actor = await getSession();
     if (actor?.role === "viewer" && actor.borrowerId !== id) {
-      return { title: "Lending Ledger" };
+      return { title: "Finance Management" };
     }
     const person = await getBorrower(id);
-    if (!person) return { title: "Lending Ledger" };
-    return { title: `${person.name} · Lending Ledger` };
+    if (!person) return { title: "Finance Management" };
+    return { title: `${person.name} · Finance Management` };
   } catch {
-    return { title: "Lending Ledger" };
+    return { title: "Finance Management" };
   }
 }
 

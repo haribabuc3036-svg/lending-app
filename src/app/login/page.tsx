@@ -26,7 +26,7 @@ export default async function LoginPage({
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-copper">
         Private
       </p>
-      <h1 className="mt-2 break-words font-serif text-4xl tracking-tight">Open the ledger</h1>
+      <h1 className="mt-2 break-words font-serif text-4xl tracking-tight">Finance Management</h1>
       <p className="mt-3 text-sm leading-6 text-muted">
         {process.env.APP_PASSWORD
           ? `Sign in as ${adminUsername()} to see every person. A borrower signs in with the username created on their page and sees only their own records.`
