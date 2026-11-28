@@ -4,13 +4,12 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createPersonLogin, deletePerson, deletePersonLogin, updatePersonLogin } from "@/app/actions";
 import { ConfirmButton } from "@/components/confirm-button";
-import { GiveMoneyForm } from "@/components/give-money-form";
-import { LoanCard } from "@/components/loan-card";
 import { DbError, NeonSetup } from "@/components/neon-setup";
 import { Notice } from "@/components/notice";
 import { PersonEditor } from "@/components/person-editor";
 import { CredentialForm } from "@/components/credential-form";
 import { MonthTable } from "@/components/month-table";
+import { primaryButton } from "@/components/ui";
 import { ScrollToHash } from "@/components/scroll-to-hash";
 import { databaseMode } from "@/lib/db";
 import {
@@ -81,11 +80,11 @@ export default async function PersonPage({
   return (
       <div>
         <ScrollToHash />
-        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-green">
-          ← Overview
+        <Link href="/" className="inline-flex min-h-8 items-center text-xs font-semibold text-green">
+          ← Home
         </Link>
-        <div className="mt-2">
-          <h1 className="break-words font-serif text-4xl tracking-tight sm:text-5xl">
+        <div className="mt-1">
+          <h1 className="break-words font-serif text-xl tracking-tight">
             {borrower.name}
           </h1>
           {borrower.phone && (
@@ -111,12 +110,61 @@ export default async function PersonPage({
           />
         </div>
 
-        {canEdit && (
-          <section id="login" className="mt-6 scroll-mt-24 rounded-3xl border border-line bg-card p-4 sm:p-5">
-            <h2 className="font-serif text-2xl tracking-tight">Login for {borrower.name}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              This login can see only the records for {borrower.name}. You can add it, change it, or remove it.
+        <section className="mt-3 rounded-2xl bg-green-deep px-3 py-2 text-white">
+          <p className="text-xs text-white/70">
+            {canEdit ? "Interest each month" : "You have to pay"}
+          </p>
+          <p className="font-serif text-xl tracking-tight">
+            {formatINR(canEdit ? summary.monthlyInterest : (bill?.amount ?? 0))}
+          </p>
+          {bill && (
+            <p className="text-[10px] text-white/75">
+              {canEdit ? `Next due ${bill.dueText}` : `Due ${bill.dueText}`}
             </p>
+          )}
+          {!canEdit && !bill && (
+            <p className="mt-3 text-sm leading-6 text-white/75">Nothing is due right now.</p>
+          )}
+          <dl className="mt-2 grid grid-cols-4 gap-1 border-t border-white/15 pt-2">
+            <div>
+              <dt className="text-[10px] text-white/70">Still with them</dt>
+              <dd className="text-xs font-semibold">{formatINR(summary.outstanding)}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] text-white/70">Given</dt>
+              <dd className="text-xs font-semibold">{formatINR(summary.given)}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] text-white/70">Returned</dt>
+              <dd className="text-xs font-semibold">{formatINR(summary.returned)}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] text-white/70">Interest received</dt>
+              <dd className="text-xs font-semibold">{formatINR(summary.interestCollected)}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section id="months" className="mt-3">
+          <MonthTable
+            columns={months.columns}
+            rows={months.rows}
+            nameLabel="Record"
+            canEdit={canEdit}
+            returnTo={`/people/${borrower.id}?notice=payment#months`}
+            interestHref={`/interest?person=${borrower.id}`}
+          />
+        </section>
+
+        {canEdit && (
+          <Link href={`/new?person=${borrower.id}`} className={`${primaryButton} mt-3`}>
+            Add new entry
+          </Link>
+        )}
+
+        {canEdit && (
+          <section id="login" className="mt-6 scroll-mt-24 rounded-2xl border border-line bg-card p-3">
+            <h2 className="font-serif text-base tracking-tight">Login</h2>
             {canCreateLogin ? (
               personLogin ? (
                 <>
@@ -132,7 +180,7 @@ export default async function PersonPage({
                     action={deletePersonLogin}
                     fields={{ id: personLogin.id }}
                     message={`Remove the login for ${borrower.name}?`}
-                    className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-muted hover:text-danger"
+                    className="mt-3 inline-flex min-h-9 items-center text-xs font-medium text-muted hover:text-danger"
                   >
                     Remove this login
                   </ConfirmButton>
@@ -145,7 +193,7 @@ export default async function PersonPage({
                 />
               )
             ) : (
-              <p className="mt-3 text-sm leading-6">
+              <p className="mt-2 text-xs">
                 <Link href="/logins" className="font-semibold text-green">
                   Set your admin login
                 </Link>{" "}
@@ -154,109 +202,6 @@ export default async function PersonPage({
             )}
           </section>
         )}
-
-        <section className="rounded-3xl bg-green-deep px-4 py-6 text-white sm:px-6 sm:py-7">
-          <p className="text-sm text-white/70">
-            {canEdit ? `Interest from ${borrower.name} each month` : "You have to pay"}
-          </p>
-          <p className="mt-2 break-words font-serif text-4xl tracking-tight sm:text-5xl">
-            {formatINR(canEdit ? summary.monthlyInterest : (bill?.amount ?? 0))}
-          </p>
-          {bill && (
-            <p className="mt-3 text-sm leading-6 text-white/75">
-              {canEdit ? `Next due ${bill.dueText}.` : `Due ${bill.dueText}.`}
-            </p>
-          )}
-          {!canEdit && !bill && (
-            <p className="mt-3 text-sm leading-6 text-white/75">Nothing is due right now.</p>
-          )}
-          <dl className="mt-6 grid grid-cols-1 gap-3 border-t border-white/15 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-              <dt className="text-sm text-white/70">Still with them</dt>
-              <dd className="shrink-0 text-right font-serif text-lg sm:mt-1 sm:text-left sm:text-2xl">
-                {formatINR(summary.outstanding)}
-              </dd>
-            </div>
-            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-              <dt className="text-sm text-white/70">Given</dt>
-              <dd className="shrink-0 text-right font-serif text-lg sm:mt-1 sm:text-left sm:text-2xl">
-                {formatINR(summary.given)}
-              </dd>
-            </div>
-            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-              <dt className="text-sm text-white/70">Returned</dt>
-              <dd className="shrink-0 text-right font-serif text-lg sm:mt-1 sm:text-left sm:text-2xl">
-                {formatINR(summary.returned)}
-              </dd>
-            </div>
-            <div className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
-              <dt className="text-sm text-white/70">Interest received</dt>
-              <dd className="shrink-0 text-right font-serif text-lg sm:mt-1 sm:text-left sm:text-2xl">
-                {formatINR(summary.interestCollected)}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section id="months" className="mt-8 scroll-mt-24">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="font-serif text-3xl tracking-tight">Each month</h2>
-            <nav className="flex flex-wrap gap-x-4 text-sm font-semibold">
-              <Link href="/#months" className="inline-flex min-h-11 items-center text-green">
-                All people
-              </Link>
-              <a href="#records" className="inline-flex min-h-11 items-center text-green">
-                Records
-              </a>
-            </nav>
-          </div>
-          <div className="mt-4">
-            <MonthTable
-              columns={months.columns}
-              rows={months.rows}
-              nameLabel="Record"
-              canEdit={canEdit}
-              returnTo={`/people/${borrower.id}?notice=payment#months`}
-              caption={`Active records stay here. A line through an amount means ${borrower.name} paid that month, so it is closed.`}
-            />
-          </div>
-        </section>
-
-        <div
-          className={
-            canEdit
-              ? "mt-8 grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
-              : "mt-8 min-w-0"
-          }
-        >
-          <div className="min-w-0 space-y-5">
-            <h2 id="records" className="scroll-mt-24 font-serif text-3xl tracking-tight">
-              Records
-            </h2>
-            {loans.length === 0 ? (
-              <p className="text-sm text-muted">No amounts yet.</p>
-            ) : (
-              loans.map((loan) => (
-                <LoanCard
-                  key={loan.id}
-                  loan={loan}
-                  payments={payments.filter((payment) => payment.loanId === loan.id)}
-                  today={today}
-                  canEdit={canEdit}
-                />
-              ))
-            )}
-          </div>
-          {canEdit && (
-            <div className="min-w-0 lg:sticky lg:top-20">
-              <GiveMoneyForm
-                people={[]}
-                today={today}
-                locked={{ id: borrower.id, name: borrower.name }}
-              />
-            </div>
-          )}
-        </div>
 
         {canEdit && (
           <ConfirmButton

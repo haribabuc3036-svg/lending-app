@@ -43,7 +43,7 @@ export function LoanCard({
               {formatDate(loan.givenOn)}
             </a>
           </p>
-          <h2 className="mt-1 break-words font-serif text-3xl tracking-tight">
+          <h2 className="mt-1 break-words font-serif text-lg tracking-tight">
             {formatINR(loan.principal)}
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -77,17 +77,7 @@ export function LoanCard({
         )}
       </div>
 
-      <p className="mt-3 break-words text-sm text-muted">
-        {open
-          ? `${formatINR(loan.outstanding)} × ${formatRate(loan.monthlyRate)} = ${formatINR(loan.monthlyInterest)} each month`
-          : "Settled. The full amount has been returned."}
-      </p>
-      {!canEdit && interestDue && (
-        <p className="mt-2 text-sm font-medium">
-          You have to pay {formatINR(interestDue.amount)} by {formatDate(interestDue.dueOn)}.
-        </p>
-      )}
-      {loan.notes && <p className="mt-2 text-sm">{loan.notes}</p>}
+      {loan.notes && <p className="mt-2 text-xs">{loan.notes}</p>}
 
       <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="flex items-baseline justify-between gap-3">

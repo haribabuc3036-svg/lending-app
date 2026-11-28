@@ -85,12 +85,12 @@ export default async function RecordPage({
   return (
     <div>
       <ScrollToHash />
-      <Link href={back} className="inline-flex min-h-11 items-center text-sm font-semibold text-green">
+      <Link href={back} className="inline-flex min-h-8 items-center text-xs font-semibold text-green">
         ← {loan.borrowerName}
       </Link>
-      <div className="mt-2">
-        <p className="text-sm text-muted">{formatDate(loan.givenOn)}</p>
-        <h1 className="mt-1 break-words font-serif text-4xl tracking-tight sm:text-5xl">
+      <div className="mt-1">
+        <p className="text-xs text-muted">{formatDate(loan.givenOn)}</p>
+        <h1 className="break-words font-serif text-xl tracking-tight">
           {partial ? (
             <span className="text-muted line-through decoration-2">{formatINR(loan.principal)}</span>
           ) : (
@@ -98,9 +98,9 @@ export default async function RecordPage({
           )}
         </h1>
         {partial && (
-          <p className="mt-1 font-serif text-2xl tracking-tight">{formatINR(loan.outstanding)} left</p>
+          <p className="font-serif text-base">{formatINR(loan.outstanding)} left</p>
         )}
-        <p className="mt-1 text-sm text-muted">at {formatRate(loan.monthlyRate)} each month</p>
+        <p className="text-xs text-muted">{formatRate(loan.monthlyRate)}</p>
         {loan.notes && <p className="mt-2 max-w-xl text-sm leading-6">{loan.notes}</p>}
       </div>
 
@@ -108,11 +108,9 @@ export default async function RecordPage({
         <Notice notice={firstQuery(query.notice)} error={firstQuery(query.error)} />
       </div>
 
-      <section className="rounded-3xl bg-green-deep px-4 py-6 text-white sm:px-6 sm:py-7">
-        <p className="text-sm text-white/70">
-          {canEdit ? "Interest on this record each month" : "You have to pay"}
-        </p>
-        <p className="mt-2 break-words font-serif text-4xl tracking-tight sm:text-5xl">
+      <section className="mt-3 rounded-2xl bg-green-deep px-3 py-3 text-white">
+        <p className="text-xs text-white/70">{canEdit ? "Interest each month" : "You have to pay"}</p>
+        <p className="font-serif text-xl">
           {formatINR(canEdit ? loan.monthlyInterest : (interestDue?.amount ?? 0))}
         </p>
         {interestDue && (
@@ -122,30 +120,18 @@ export default async function RecordPage({
               : `Due ${formatDate(interestDue.dueOn)}.`}
           </p>
         )}
-        {!canEdit && !interestDue && (
-          <p className="mt-3 text-sm leading-6 text-white/75">Nothing is due right now.</p>
-        )}
-        {open && (
-          <p className="mt-3 text-sm leading-6 text-white/75">
-            {formatINR(loan.outstanding)} × {formatRate(loan.monthlyRate)} ={" "}
-            {formatINR(loan.monthlyInterest)} each month
-          </p>
-        )}
       </section>
 
-      <section id="months" className="mt-8 scroll-mt-24">
-        <h2 className="font-serif text-3xl tracking-tight">Each month</h2>
-        <div className="mt-4">
-          <MonthTable
-            columns={months.columns}
-            rows={months.rows}
-            nameLabel="Record"
-            canEdit={canEdit}
-            showDetails={false}
-            returnTo={`${here}#months`}
-            caption="This page is only this record. A line through an amount means that month is closed."
-          />
-        </div>
+      <section id="months" className="mt-3">
+        <MonthTable
+          columns={months.columns}
+          rows={months.rows}
+          nameLabel="Record"
+          canEdit={canEdit}
+          showDetails={false}
+          returnTo={`${here}#months`}
+          interestHref={`/interest?loan=${loan.id}`}
+        />
       </section>
 
       <div className="mt-8">

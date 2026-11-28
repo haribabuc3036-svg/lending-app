@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useFormStatus } from "react-dom";
 import { markInterestPaid, markInterestUnpaid } from "@/app/actions";
 import { formatINR } from "@/lib/format";
@@ -37,14 +37,21 @@ function matches(row: MonthRow, filter: Filter) {
 }
 
 function visibleIndexes(rows: MonthRow[], count: number) {
-  const indexes: number[] = [];
+  const shown: number[] = [];
   for (let index = 0; index < count; index += 1) {
     const cells = rows.map((row) => row.cells[index]).filter((cell) => cell);
-    if (cells.length === 0) continue;
-    const anyShown = cells.some((cell) => cell.status !== "none");
-    if (anyShown) indexes.push(index);
+    if (cells.some((cell) => cell.status !== "none")) shown.push(index);
   }
-  return indexes;
+  if (shown.length === 0 || shown.length >= 3 || count <= shown.length) return shown;
+  const keep = new Set(shown);
+  let left = shown[0];
+  let right = shown[shown.length - 1];
+  while (keep.size < 3 && (left > 0 || right < count - 1)) {
+    if (right < count - 1) keep.add(++right);
+    if (keep.size >= 3) break;
+    if (left > 0) keep.add(--left);
+  }
+  return [...keep].sort((a, b) => a - b);
 }
 
 export function MonthTable({
@@ -55,14 +62,18 @@ export function MonthTable({
   canEdit = false,
   returnTo = "/?notice=payment#months",
   showDetails = true,
+  showDueDates = true,
+  interestHref = "/interest",
 }: {
   columns: MonthColumn[];
   rows: MonthRow[];
-  caption: string;
+  caption?: string;
   nameLabel?: string;
   canEdit?: boolean;
   returnTo?: string;
   showDetails?: boolean;
+  showDueDates?: boolean;
+  interestHref?: string;
 }) {
   const [filter, setFilter] = useState<Filter>("active");
   const scroller = useRef<HTMLDivElement>(null);
@@ -80,7 +91,7 @@ export function MonthTable({
 
   useEffect(() => {
     const node = scroller.current;
-    if (!node) return;
+    if (!node || window.innerWidth < 640) return;
     const current = node.querySelector<HTMLElement>("[data-current='true']");
     const sticky = node.querySelector("th");
     const stickyWidth = sticky?.getBoundingClientRect().width ?? 0;
@@ -89,27 +100,29 @@ export function MonthTable({
 
   if (rows.length === 0) return null;
 
+  const col = "month-col px-0.5 py-1 text-center text-[10px] leading-tight";
+
   return (
-    <div className="max-w-full rounded-3xl border border-line bg-white">
-      <p className="border-b border-line px-4 py-3 text-sm leading-6 text-muted">{caption}</p>
-      <div className="flex flex-wrap gap-2 px-3 py-3" role="tablist" aria-label="Record filters">
-        {filters.map((item) => {
-          const selected = filter === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setFilter(item.id)}
-              className={`inline-flex min-h-11 touch-manipulation items-center rounded-full px-3 text-sm font-semibold ${
-                selected ? "bg-green text-white" : "border border-line bg-white text-ink"
-              }`}
-            >
+    <div className="max-w-full rounded-2xl border border-line bg-white">
+      <div className="flex items-center gap-2 px-2 py-2">
+        <select
+          aria-label="Record filters"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value as Filter)}
+          className="min-h-8 min-w-0 flex-1 rounded-lg border border-line bg-white px-2 text-xs text-ink"
+        >
+          {filters.map((item) => (
+            <option key={item.id} value={item.id}>
               {item.label}
-            </button>
-          );
-        })}
+            </option>
+          ))}
+        </select>
+        <Link
+          href={interestHref}
+          className="inline-flex min-h-8 shrink-0 items-center rounded-full bg-green px-3 text-xs font-semibold text-white"
+        >
+          Interest
+        </Link>
       </div>
       {viewRows.length === 0 ? (
         <p className="px-4 pb-4 text-sm text-muted">No records in this filter.</p>
@@ -129,24 +142,27 @@ export function MonthTable({
           </ul>
         )
       ) : (
-        <div ref={scroller} className="overflow-x-auto overscroll-x-contain">
-          <table className="w-max min-w-full border-collapse text-left text-sm">
+        <div ref={scroller} className="month-scroller">
+          <table
+            className="month-table text-left text-[10px] leading-tight"
+            style={{ "--cols": viewColumns.length + 1 } as CSSProperties}
+          >
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr className="border-b border-line">
-                <th className="sticky left-0 z-10 min-w-36 bg-white px-4 py-3 font-medium text-muted">
+                <th className={`${col} sticky left-0 z-10 bg-white text-left font-medium text-muted`}>
                   {nameLabel}
                 </th>
                 {viewColumns.map((column) => (
                   <th
                     key={column.key}
                     data-current={column.current ? "true" : undefined}
-                    className={`min-w-28 px-3 py-3 text-center font-medium ${
+                    className={`${col} font-medium ${
                       column.current ? "bg-green-soft text-ink" : "text-muted"
                     }`}
                   >
                     <span className="block">{column.month}</span>
-                    <span className="block text-xs">{column.year}</span>
+                    <span className="block">{column.year}</span>
                     {column.current && (
                       <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wide text-green">
                         Now
@@ -159,7 +175,7 @@ export function MonthTable({
             <tbody>
               {viewRows.map((row) => (
                 <tr key={row.key} className="border-b border-line last:border-0">
-                  <th className="sticky left-0 z-10 max-w-44 bg-white px-4 py-3 align-top font-semibold">
+                  <th className={`${col} sticky left-0 z-10 bg-white text-left align-top font-semibold`}>
                     <Link href={row.href} className="block rounded-xl py-1">
                       <NameCell row={row} />
                     </Link>
@@ -168,11 +184,11 @@ export function MonthTable({
                   {row.cells.map((cell, index) => (
                     <td
                       key={`${row.key}-${viewColumns[index]?.key ?? index}`}
-                      className={`px-1 py-2 text-center align-top ${
+                      className={`${col} align-top ${
                         viewColumns[index]?.current ? "bg-green-soft" : ""
                       }`}
                     >
-                      <Cell cell={cell} canEdit={canEdit} returnTo={returnTo} />
+                      <Cell cell={cell} canEdit={canEdit} returnTo={returnTo} showDueDates={showDueDates} />
                     </td>
                   ))}
                 </tr>
@@ -181,24 +197,21 @@ export function MonthTable({
             {viewRows.length > 1 && (
               <tfoot>
                 <tr className="border-t border-line bg-paper">
-                  <th className="sticky left-0 z-10 bg-paper px-4 py-3 font-semibold">All</th>
+                  <th className={`${col} sticky left-0 z-10 bg-paper text-left font-semibold`}>All</th>
                   {sumMonthCells(viewRows).map((cell, index) => (
                     <td
                       key={`total-${viewColumns[index]?.key ?? index}`}
-                      className={`px-1 py-2 text-center align-top ${
+                      className={`${col} align-top ${
                         viewColumns[index]?.current ? "bg-green-soft" : ""
                       }`}
                     >
-                      <Cell cell={cell} canEdit={false} returnTo={returnTo} />
+                      <Cell cell={cell} canEdit={false} returnTo={returnTo} showDueDates={showDueDates} />
                     </td>
                   ))}
                 </tr>
               </tfoot>
             )}
           </table>
-          {viewColumns.length > 2 && (
-            <p className="px-4 py-2 text-xs text-muted sm:hidden">Swipe sideways for more months.</p>
-          )}
         </div>
       )}
     </div>
@@ -210,7 +223,7 @@ function RecordDetails({ loanId }: { loanId: string | null }) {
   return (
     <Link
       href={`/records/${loanId}`}
-      className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-green"
+      className="mt-0.5 inline-flex items-center text-[10px] font-semibold text-green sm:text-xs"
     >
       View details
     </Link>
@@ -223,14 +236,14 @@ function NameCell({ row }: { row: MonthRow }) {
     return (
       <>
         <span className="block truncate">{row.title}</span>
-        <span className="mt-0.5 block text-xs font-normal text-muted line-through decoration-2">
+        <span className="mt-0.5 block font-normal text-muted line-through decoration-2">
           {formatINR(row.principal)}
         </span>
-        <span className="block text-xs font-semibold text-ink">
+        <span className="block font-semibold text-ink">
           {kind === "partial" ? `${formatINR(row.outstanding)} left` : "Overall paid"}
         </span>
         {row.rateText && (
-          <span className="block text-xs font-normal text-muted">{row.rateText}</span>
+          <span className="block font-normal text-muted">{row.rateText}</span>
         )}
       </>
     );
@@ -238,7 +251,7 @@ function NameCell({ row }: { row: MonthRow }) {
   return (
     <>
       <span className="block truncate">{row.title}</span>
-      <span className="mt-0.5 block truncate text-xs font-normal text-muted">{row.detail}</span>
+      <span className="mt-0.5 block truncate font-normal text-muted">{row.detail}</span>
     </>
   );
 }
@@ -247,23 +260,25 @@ function Cell({
   cell,
   canEdit,
   returnTo,
+  showDueDates,
 }: {
   cell: MonthCell;
   canEdit: boolean;
   returnTo: string;
+  showDueDates: boolean;
 }) {
-  const content = <CellText cell={cell} />;
+  const content = <CellText cell={cell} showDueDates={showDueDates} />;
   return (
-    <div className="flex min-w-28 flex-col items-center">
+    <div className="flex flex-col items-center">
       {cell.href ? (
         <Link
           href={cell.href}
-          className="flex min-h-14 w-full flex-col items-center justify-center rounded-xl px-2 py-2"
+          className="flex w-full flex-col items-center justify-center rounded-md px-0.5 py-0.5"
         >
           {content}
         </Link>
       ) : (
-        <div className="flex min-h-14 w-full flex-col items-center justify-center px-2 py-2">
+        <div className="flex w-full flex-col items-center justify-center px-0.5 py-0.5">
           {content}
         </div>
       )}
@@ -277,7 +292,7 @@ function Cell({
   );
 }
 
-function CellText({ cell }: { cell: MonthCell }) {
+function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boolean }) {
   if (cell.status === "none") return <span className="text-muted">—</span>;
   if (cell.status === "paid") {
     return (
@@ -293,7 +308,7 @@ function CellText({ cell }: { cell: MonthCell }) {
         <span className="font-semibold">{formatINR(cell.due)}</span>
         <span className="mt-0.5 text-[11px] text-muted">
           {formatINR(cell.paid)} entered
-          {cell.dueText ? ` · Due ${cell.dueText}` : ""}
+          {showDueDates && cell.dueText ? ` · Due ${cell.dueText}` : ""}
         </span>
       </>
     );
@@ -301,9 +316,11 @@ function CellText({ cell }: { cell: MonthCell }) {
   return (
     <>
       <span className="font-semibold">{formatINR(cell.due)}</span>
-      <span className="mt-0.5 text-[11px] text-muted">
-        {cell.dueText ? `Due ${cell.dueText}` : "Due"}
-      </span>
+      {showDueDates && (
+        <span className="mt-0.5 text-[11px] text-muted">
+          {cell.dueText ? `Due ${cell.dueText}` : "Due"}
+        </span>
+      )}
     </>
   );
 }
@@ -325,7 +342,7 @@ function MarkSubmit() {
       type="submit"
       disabled={pending}
       aria-label="Mark interest paid"
-      className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-full bg-green px-2 text-xs font-semibold text-white disabled:opacity-60"
+      className="inline-flex min-h-7 w-full touch-manipulation items-center justify-center rounded-full bg-green px-0.5 text-[10px] font-semibold leading-tight text-white disabled:opacity-60"
     >
       {pending ? "Saving…" : "Mark paid"}
     </button>
@@ -355,7 +372,7 @@ function UnpaidSubmit() {
       type="submit"
       disabled={pending}
       aria-label="Mark interest unpaid"
-      className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-2 text-xs font-semibold text-ink disabled:opacity-60"
+      className="inline-flex min-h-7 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-0.5 text-[10px] font-semibold leading-tight text-ink disabled:opacity-60"
     >
       {pending ? "Saving…" : "Mark unpaid"}
     </button>

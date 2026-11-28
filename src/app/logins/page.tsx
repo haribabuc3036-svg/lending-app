@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { saveAdminLogin } from "@/app/actions";
 import { CredentialForm } from "@/components/credential-form";
 import { Notice } from "@/components/notice";
-import { adminUsername } from "@/lib/auth";
 import { databaseMode } from "@/lib/db";
 import { firstQuery } from "@/lib/format";
 import { getActor } from "@/lib/session";
@@ -31,34 +30,23 @@ export default async function LoginsPage({
 
   return (
     <div className="mx-auto min-w-0 max-w-lg">
-      <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-green">
-        ← Overview
+      <Link href="/" className="inline-flex min-h-8 items-center text-xs font-semibold text-green">
+        ← Home
       </Link>
-      <h1 className="mt-2 font-serif text-4xl tracking-tight">Logins</h1>
-      <p className="mt-3 text-sm leading-6 text-muted">
-        You are the admin. Open a person to create their login. They see only their own records.
-      </p>
+      <h1 className="mt-1 font-serif text-xl tracking-tight">Logins</h1>
       <div className="mt-6">
         <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
       </div>
 
       {!adminReady ? (
         <section className="rounded-3xl border border-line bg-card p-4 sm:p-5">
-          <h2 className="font-serif text-2xl tracking-tight">Your admin login</h2>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            Choose the username and password you will use. After this, the ledger asks for a login.
-          </p>
+          <h2 className="font-serif text-base">Your admin login</h2>
           <CredentialForm action={saveAdminLogin} submitLabel="Save my login" />
         </section>
       ) : (
         <div className="space-y-6">
-          <p className="text-sm leading-6 text-muted">
-            {envPassword
-              ? `You sign in as ${adminUsername()} with the admin password.`
-              : `You are signed in as ${actor.username}.`}
-          </p>
           <section>
-            <h2 className="font-serif text-2xl tracking-tight">People</h2>
+            <h2 className="font-serif text-base">People</h2>
             {people.length === 0 ? (
               <p className="mt-3 text-sm text-muted">Add a person on the overview first.</p>
             ) : (

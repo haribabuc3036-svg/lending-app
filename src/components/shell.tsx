@@ -32,32 +32,31 @@ export async function Shell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <header className="sticky top-0 z-10 border-b border-line bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2">
-            <span className="font-serif text-[1.7rem] leading-none tracking-tight">
-              Finance
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-copper">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1.5 sm:px-4">
+          <Link href="/" className="flex min-h-9 min-w-0 items-center gap-1">
+            <span className="font-serif text-base leading-none tracking-tight">Finance</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-copper">
               Management
             </span>
           </Link>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center">
+            <Link
+              href="/browse"
+              className="inline-flex min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-green"
+            >
+              More
+            </Link>
             {showLogins && (
               <Link
                 href="/logins"
-                className="inline-flex min-h-11 touch-manipulation items-center px-2 text-sm font-medium text-green"
+                className="hidden min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-green sm:inline-flex"
               >
                 Logins
               </Link>
             )}
-            {role === "viewer" && (
-              <span className="px-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                View only
-              </span>
-            )}
             {actor && (
               <form action={logout}>
-                <button className="inline-flex min-h-11 touch-manipulation items-center px-2 text-sm font-medium text-muted hover:text-ink">
+                <button className="inline-flex min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-muted hover:text-ink">
                   Logout
                 </button>
               </form>
@@ -73,26 +72,9 @@ export async function Shell({ children }: { children: React.ReactNode }) {
           </p>
         </div>
       )}
-      <main id="content" className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 sm:py-8">
+      <main id="content" className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-2 py-3 sm:px-4 sm:py-6">
         {children}
       </main>
-      <footer className="border-t border-line pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 text-sm leading-6 text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>Dates use India time. Today is filled in, and you can change it.</p>
-          <p>
-            {mode === "neon"
-              ? "Database: Neon"
-              : mode === "local"
-                ? "Database: this computer"
-                : "Database: not connected"}
-            {actor
-              ? ` · ${actor.username} · ${actor.role === "admin" ? "Admin" : "View only"}`
-              : role === "admin"
-                ? " · Open Logins to set usernames"
-                : ""}
-          </p>
-        </div>
-      </footer>
     </div>
   );
 }

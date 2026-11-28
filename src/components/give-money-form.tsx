@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useActionState } from "react";
 import { giveMoney, type ActionState } from "@/app/actions";
-import { addMonths, formatDate, formatINR, monthlyInterest } from "@/lib/format";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
 
 type PersonOption = { id: string; name: string; phone: string | null };
@@ -29,28 +28,12 @@ export function GiveMoneyForm({
   const [notes, setNotes] = useState("");
 
   const showNewPerson = !locked && (people.length === 0 || choice === "new");
-  const preview = useMemo(() => {
-    if (principal === "" || rate === "") return null;
-    const amount = Number(principal);
-    const monthlyRate = Number(rate);
-    if (!Number.isFinite(amount) || !Number.isFinite(monthlyRate) || amount <= 0) {
-      return null;
-    }
-    if (monthlyRate < 0) return null;
-    return monthlyInterest(amount, monthlyRate);
-  }, [principal, rate]);
 
   return (
     <section id="give" className="scroll-mt-24 rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-copper">
-        New entry
-      </p>
-      <h2 className="mt-1 break-words font-serif text-3xl tracking-tight">
-        {locked ? `Give more to ${locked.name}` : "Give money"}
+      <h2 className="break-words font-serif text-lg tracking-tight">
+        {locked ? locked.name : "Add new entry"}
       </h2>
-      <p className="mt-2 text-sm leading-6 text-muted">
-        Each amount is its own record. The same person can have as many as you need.
-      </p>
       <form action={action} className="mt-5 space-y-4" autoComplete="off">
         {locked ? (
           <input type="hidden" name="borrowerId" value={locked.id} />
@@ -136,15 +119,7 @@ export function GiveMoneyForm({
             onChange={(event) => setRate(event.target.value)}
             className={inputClass}
           />
-          <span className="mt-1 block text-xs font-normal leading-5 text-muted">
-            2 means ₹2 each month for every ₹100 still with them.
-          </span>
         </label>
-        {preview != null && (
-          <p className="rounded-xl bg-paper px-3 py-2 text-sm">
-            About {formatINR(preview)} each month while this amount is still with them.
-          </p>
-        )}
         <label className={labelClass}>
           Date
           <input
@@ -157,12 +132,6 @@ export function GiveMoneyForm({
             onChange={(event) => setGivenOn(event.target.value)}
             className={inputClass}
           />
-          <span className="mt-1 block text-xs font-normal leading-5 text-muted">
-            Today is filled in. Change it if you gave the money on another day.
-            {/^\d{4}-\d{2}-\d{2}$/.test(givenOn)
-              ? ` First interest is due ${formatDate(addMonths(givenOn, 1))}. A 31st moves to the last day when that month is shorter.`
-              : " Interest is due one month later, on this day."}
-          </span>
         </label>
         <label className={labelClass}>
           Note

@@ -342,6 +342,45 @@ export function nextBill(rows: MonthRow[]): NextBill | null {
   return null;
 }
 
+export type DueLine = {
+  name: string;
+  amount: number;
+  dueOn: string;
+  href: string;
+};
+
+export function upcomingDues(
+  loans: MonthLoan[],
+  payments: MonthPayment[],
+  today: string,
+  limit = 10,
+): DueLine[] {
+  const items: DueLine[] = [];
+  const end = shiftMonth(monthKey(today), 18);
+  for (const loan of loans) {
+    if (!isOpen(loan.outstanding)) continue;
+    const loanPayments = payments.filter((payment) => payment.loanId === loan.id);
+    let month = shiftMonth(monthKey(loan.givenOn), 1);
+    const last = end < month ? month : end;
+    while (month <= last) {
+      const cell = loanCell(loan, loanPayments, month, monthKey(today), "");
+      const remaining = rupees(Math.max(0, cell.due - cell.paid));
+      if (remaining >= 0.01 && cell.dueOn) {
+        items.push({
+          name: loan.borrowerName,
+          amount: remaining,
+          dueOn: cell.dueOn,
+          href: `/records/${loan.id}`,
+        });
+      }
+      month = shiftMonth(month, 1);
+    }
+  }
+  return items
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
 export function nextInterestDue(
   loan: MonthLoan,
   payments: MonthPayment[],

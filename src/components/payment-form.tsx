@@ -64,11 +64,6 @@ export function PaymentForm({
             </label>
           ))}
         </div>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          {kind === "interest"
-            ? "Marking the interest paid closes that month. The amount they still have stays the same."
-            : "Overall can be the full amount or part of it. The next due dates use whatever is still out."}
-        </p>
       </fieldset>
       <div className="grid gap-2 sm:flex sm:flex-wrap">
         {interestDue && interestDue.amount > 0 && (
@@ -98,9 +93,6 @@ export function PaymentForm({
           </button>
         )}
       </div>
-      <p className="text-sm leading-6 text-muted">
-        For part of the overall, choose Overall, type that amount, and mark it paid.
-      </p>
       <label className={labelClass}>
         Amount (₹)
         <input
