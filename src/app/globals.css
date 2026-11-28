@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3efe4;
+  --card: #fffdf8;
+  --ink: #1e1a14;
+  --muted: #6a6156;
+  --line: #e4dccb;
+  --green: #0e6b4f;
+  --green-deep: #084536;
+  --copper: #a85a2a;
+  --copper-soft: #f6e6d8;
+  --danger: #8d2f2f;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-green: var(--green);
+  --color-green-deep: var(--green-deep);
+  --color-copper: var(--copper);
+  --color-copper-soft: var(--copper-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-figtree), sans-serif;
+  --font-serif: var(--font-fraunces), serif;
+}
+
+html {
+  color-scheme: light;
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+body {
+  min-height: 100%;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--paper);
+  background-image: radial-gradient(ellipse at top, #fffaf1 0%, transparent 58%);
+  color: var(--ink);
+  font-family: var(--font-figtree), sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+input,
+select,
+textarea,
+button {
+  font-size: 16px;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #d9efe4;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+dialog {
+  max-height: calc(100dvh - 2rem);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgba(30, 26, 20, 0.45);
+}

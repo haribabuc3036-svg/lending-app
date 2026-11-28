@@ -1,0 +1,381 @@
+import {
+  addMonths,
+  formatDate,
+  formatDayMonth,
+  formatINR,
+  formatRate,
+  isOpen,
+  monthlyInterest,
+  rupees,
+} from "@/lib/format";
+
+export type MonthStatus = "none" | "due" | "partial" | "paid";
+
+export type MonthColumn = {
+  key: string;
+  month: string;
+  year: string;
+  current: boolean;
+};
+
+export type InterestMark = {
+  loanId: string;
+  dueOn: string;
+};
+
+export type InterestClear = {
+  loanId: string;
+  paymentIds: string[];
+};
+
+export type MonthCell = {
+  due: number;
+  paid: number;
+  status: MonthStatus;
+  href: string;
+  dueOn: string | null;
+  dueDates: string[];
+  dueText: string;
+  current: boolean;
+  marks: InterestMark[];
+  clears: InterestClear[];
+};
+
+export type NextBill = {
+  amount: number;
+  dueOn: string;
+  dueText: string;
+};
+
+export type MonthRow = {
+  key: string;
+  personId: string;
+  loanId: string | null;
+  title: string;
+  detail: string;
+  href: string;
+  principal: number;
+  principalPaid: number;
+  outstanding: number;
+  rateText: string | null;
+  cells: MonthCell[];
+};
+
+type MonthLoan = {
+  id: string;
+  borrowerId: string;
+  borrowerName: string;
+  principal: number;
+  monthlyRate: number;
+  givenOn: string;
+  principalPaid: number;
+  outstanding: number;
+  monthlyInterest: number;
+};
+
+type MonthPayment = {
+  id: string;
+  loanId: string;
+  borrowerId: string;
+  kind: "interest" | "principal";
+  amount: number;
+  paidOn: string;
+};
+
+function monthKey(iso: string) {
+  return iso.slice(0, 7);
+}
+
+function shiftMonth(key: string, amount: number) {
+  const [year, month] = key.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1 + amount, 1));
+  const nextYear = date.getUTCFullYear();
+  const nextMonth = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return `${nextYear}-${nextMonth}`;
+}
+
+function monthsThrough(start: string, end: string) {
+  const keys: string[] = [];
+  let cursor = start;
+  while (cursor <= end && keys.length < 60) {
+    keys.push(cursor);
+    cursor = shiftMonth(cursor, 1);
+  }
+  return keys;
+}
+
+function columnFor(key: string, current: string): MonthColumn {
+  const [year, month] = key.split("-").map(Number);
+  const label = new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+  const [monthName, yearName] = label.split(" ");
+  return {
+    key,
+    month: monthName || label,
+    year: yearName || String(year).slice(2),
+    current: key === current,
+  };
+}
+
+function covers(paid: number, due: number) {
+  return Math.round(paid * 100) >= Math.round(due * 100);
+}
+
+function statusFor(due: number, paid: number): MonthStatus {
+  if (due < 0.01) return "none";
+  if (covers(paid, due)) return "paid";
+  if (paid >= 0.01) return "partial";
+  return "due";
+}
+
+function monthOffset(from: string, to: string) {
+  const [fromYear, fromMonth] = from.split("-").map(Number);
+  const [toYear, toMonth] = to.split("-").map(Number);
+  return (toYear - fromYear) * 12 + (toMonth - fromMonth);
+}
+
+function principalBeforeDate(payments: MonthPayment[], date: string) {
+  return rupees(
+    payments
+      .filter((payment) => payment.kind === "principal" && payment.paidOn < date)
+      .reduce((sum, payment) => sum + payment.amount, 0),
+  );
+}
+
+function emptyCell(href: string, current: boolean): MonthCell {
+  return {
+    due: 0,
+    paid: 0,
+    status: "none",
+    href,
+    dueOn: null,
+    dueDates: [],
+    dueText: "",
+    current,
+    marks: [],
+    clears: [],
+  };
+}
+
+function interestInMonth(payments: MonthPayment[], month: string) {
+  return payments.filter(
+    (payment) => payment.kind === "interest" && monthKey(payment.paidOn) === month,
+  );
+}
+
+function loanCell(
+  loan: MonthLoan,
+  payments: MonthPayment[],
+  month: string,
+  current: string,
+  href: string,
+): MonthCell {
+  const currentMonth = month === current;
+  const offset = monthOffset(monthKey(loan.givenOn), month);
+  if (offset < 1) return emptyCell(href, currentMonth);
+
+  const dueOn = addMonths(loan.givenOn, offset);
+  const outstanding = Math.max(0, rupees(loan.principal - principalBeforeDate(payments, dueOn)));
+  const due = isOpen(outstanding) ? monthlyInterest(outstanding, loan.monthlyRate) : 0;
+  const interest = interestInMonth(payments, month);
+  const paid = rupees(interest.reduce((sum, payment) => sum + payment.amount, 0));
+  const remaining = rupees(Math.max(0, due - paid));
+  const status = statusFor(due, paid);
+
+  return {
+    due,
+    paid,
+    status,
+    href,
+    dueOn,
+    dueDates: [dueOn],
+    dueText: formatDayMonth(dueOn),
+    current: currentMonth,
+    marks: remaining >= 0.01 ? [{ loanId: loan.id, dueOn }] : [],
+    clears:
+      status === "paid" ? [{ loanId: loan.id, paymentIds: interest.map((payment) => payment.id) }] : [],
+  };
+}
+
+function combineCells(cells: MonthCell[], href: string): MonthCell {
+  const due = rupees(cells.reduce((sum, cell) => sum + cell.due, 0));
+  const paid = rupees(cells.reduce((sum, cell) => sum + cell.paid, 0));
+  const dates = [...new Set(cells.flatMap((cell) => cell.dueDates))].sort();
+  return {
+    due,
+    paid,
+    status: statusFor(due, paid),
+    href,
+    dueOn: dates[0] ?? null,
+    dueDates: dates,
+    dueText: dates.map((date) => formatDayMonth(date)).join(", "),
+    current: cells.some((cell) => cell.current),
+    marks: cells.flatMap((cell) => cell.marks),
+    clears: cells.flatMap((cell) => cell.clears),
+  };
+}
+
+export function sumMonthCells(rows: MonthRow[]): MonthCell[] {
+  if (rows.length === 0) return [];
+  return rows[0].cells.map((_, index) =>
+    combineCells(
+      rows.map((row) => row.cells[index]),
+      "#months",
+    ),
+  );
+}
+
+export function buildMonthTable(
+  loans: MonthLoan[],
+  payments: MonthPayment[],
+  today: string,
+  mode: "person" | "loan",
+): { columns: MonthColumn[]; rows: MonthRow[] } {
+  if (loans.length === 0) return { columns: [], rows: [] };
+
+  const current = monthKey(today);
+  const earliest = loans.reduce(
+    (min, loan) => (monthKey(loan.givenOn) < min ? monthKey(loan.givenOn) : min),
+    monthKey(loans[0].givenOn),
+  );
+  const horizon = shiftMonth(current < earliest ? earliest : current, 2);
+  const keys = monthsThrough(earliest, horizon);
+  const columns = keys.map((key) => columnFor(key, current));
+
+  if (mode === "loan") {
+    const rows = loans.map((loan) => {
+      const loanPayments = payments.filter((payment) => payment.loanId === loan.id);
+      return {
+        key: loan.id,
+        personId: loan.borrowerId,
+        loanId: loan.id,
+        title: formatDate(loan.givenOn),
+        detail: `${formatINR(loan.principal)} · ${formatRate(loan.monthlyRate)}`,
+        href: `#loan-${loan.id}`,
+        principal: loan.principal,
+        principalPaid: loan.principalPaid,
+        outstanding: loan.outstanding,
+        rateText: formatRate(loan.monthlyRate),
+        cells: keys.map((month) => {
+          const interest = interestInMonth(loanPayments, month);
+          const href = interest[0] ? `#payment-${interest[0].id}` : `#loan-${loan.id}`;
+          return loanCell(loan, loanPayments, month, current, href);
+        }),
+      };
+    });
+    return { columns, rows };
+  }
+
+  const people = new Map<string, MonthLoan[]>();
+  for (const loan of loans) {
+    const group = people.get(loan.borrowerId) ?? [];
+    group.push(loan);
+    people.set(loan.borrowerId, group);
+  }
+
+  const rows = [...people.entries()].map(([personId, personLoans]) => {
+    const name = personLoans[0]?.borrowerName ?? "Person";
+    const cells = keys.map((month) => {
+      const monthCells = personLoans.map((loan) => {
+        const loanPayments = payments.filter((payment) => payment.loanId === loan.id);
+        return loanCell(loan, loanPayments, month, current, "");
+      });
+      const interest = personLoans.flatMap((loan) =>
+        interestInMonth(
+          payments.filter((payment) => payment.loanId === loan.id),
+          month,
+        ),
+      );
+      const href =
+        interest.length === 1
+          ? `/people/${personId}#payment-${interest[0].id}`
+          : `/people/${personId}#months`;
+      return combineCells(monthCells, href);
+    });
+    return {
+      key: personId,
+      personId,
+      loanId: null,
+      title: name,
+      detail: `${personLoans.length} ${personLoans.length === 1 ? "record" : "records"}`,
+      href: `/people/${personId}#months`,
+      principal: rupees(personLoans.reduce((sum, loan) => sum + loan.principal, 0)),
+      principalPaid: rupees(personLoans.reduce((sum, loan) => sum + loan.principalPaid, 0)),
+      outstanding: rupees(personLoans.reduce((sum, loan) => sum + loan.outstanding, 0)),
+      rateText: null,
+      cells,
+    };
+  });
+
+  rows.sort((a, b) => {
+    const aDue = a.cells.at(-1)?.due ?? 0;
+    const bDue = b.cells.at(-1)?.due ?? 0;
+    if (bDue !== aDue) return bDue - aDue;
+    return a.title.localeCompare(b.title);
+  });
+
+  return { columns, rows };
+}
+
+export function nextBill(rows: MonthRow[]): NextBill | null {
+  if (rows.length === 0) return null;
+  const count = rows[0]?.cells.length ?? 0;
+  for (let index = 0; index < count; index += 1) {
+    const open = rows
+      .map((row) => row.cells[index])
+      .filter((cell) => cell && (cell.status === "due" || cell.status === "partial"));
+    const amount = rupees(
+      open.reduce((sum, cell) => sum + Math.max(0, cell.due - cell.paid), 0),
+    );
+    if (amount < 0.01) continue;
+    const dates = [...new Set(open.flatMap((cell) => cell.dueDates))].sort();
+    if (!dates[0]) continue;
+    return {
+      amount,
+      dueOn: dates[0],
+      dueText: dates.map((date) => formatDate(date)).join(" and "),
+    };
+  }
+  return null;
+}
+
+export function nextInterestDue(
+  loan: MonthLoan,
+  payments: MonthPayment[],
+  today: string,
+) {
+  const loanPayments = payments.filter((payment) => payment.loanId === loan.id);
+  const start = shiftMonth(monthKey(loan.givenOn), 1);
+  const end = shiftMonth(monthKey(today), 2);
+  let month = start;
+  const last = end < start ? start : end;
+  while (month <= last) {
+    const cell = loanCell(loan, loanPayments, month, monthKey(today), "");
+    const remaining = rupees(cell.due - cell.paid);
+    if (remaining >= 0.01 && cell.dueOn) {
+      return { amount: remaining, dueOn: cell.dueOn };
+    }
+    month = shiftMonth(month, 1);
+  }
+  return null;
+}
+
+export function interestRemainingOn(
+  loan: MonthLoan,
+  payments: MonthPayment[],
+  dueOn: string,
+) {
+  const month = dueOn.slice(0, 7);
+  const cell = loanCell(
+    loan,
+    payments.filter((payment) => payment.loanId === loan.id),
+    month,
+    month,
+    "",
+  );
+  if (cell.dueOn !== dueOn) return 0;
+  return rupees(Math.max(0, cell.due - cell.paid));
+}
