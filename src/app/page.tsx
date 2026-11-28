@@ -7,7 +7,7 @@ import { Notice } from "@/components/notice";
 import { primaryButton } from "@/components/ui";
 import { databaseMode } from "@/lib/db";
 import { firstQuery, formatDate, formatINR, paymentLabel, safeErrorMessage } from "@/lib/format";
-import { getDashboard, type Dashboard } from "@/lib/ledger";
+import { getDashboard, getPersonLedger, type Dashboard } from "@/lib/ledger";
 import { buildMonthTable, nextBill, upcomingDues } from "@/lib/months";
 import { getActor } from "@/lib/session";
 
@@ -21,39 +21,34 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   if (databaseMode() === "unconfigured") return <NeonSetup />;
 
+  if (!canEdit) {
+    return <BorrowerHome borrowerId={actor.borrowerId} notice={firstQuery(params.notice)} error={firstQuery(params.error)} />;
+  }
+
   let data: Dashboard;
   try {
-    data = await getDashboard(
-      actor.role === "viewer"
-        ? actor.borrowerId || "00000000-0000-0000-0000-000000000000"
-        : undefined,
-    );
+    data = await getDashboard();
   } catch (error) {
     return <DbError message={safeErrorMessage(error)} />;
   }
 
   const months = buildMonthTable(data.loans, data.payments, data.today, "person");
   const bill = nextBill(months.rows);
-  const interestAmount = canEdit ? data.monthlyInterest : (bill?.amount ?? 0);
   const dues = upcomingDues(data.loans, data.payments, data.today);
 
   return (
     <div className="space-y-3">
       <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
-      {canEdit && (
-        <Link href="/new" className={primaryButton}>
-          Add new entry
-        </Link>
-      )}
+      <Link href="/new" className={primaryButton}>
+        Add new entry
+      </Link>
       {data.people.length === 0 ? (
         <p className="text-xs text-muted">No records yet.</p>
       ) : (
         <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-start">
           <section className="w-full shrink-0 rounded-2xl bg-green-deep px-2 py-2 text-white min-[640px]:w-44">
-            <p className="text-[10px] text-white/70">
-              {canEdit ? "Interest each month" : "You have to pay"}
-            </p>
-            <p className="font-serif text-lg leading-tight">{formatINR(interestAmount)}</p>
+            <p className="text-[10px] text-white/70">Interest each month</p>
+            <p className="font-serif text-lg leading-tight">{formatINR(data.monthlyInterest)}</p>
             {bill && (
               <p className="text-[10px] text-white/75">Next due {bill.dueText}</p>
             )}
@@ -80,12 +75,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <MonthTable
               columns={months.columns}
               rows={months.rows}
-              canEdit={canEdit}
-              showDueDates={!canEdit}
+              canEdit
+              showDueDates={false}
               returnTo="/?notice=payment#months"
               interestHref="/interest"
             />
-            <DuesList items={dues} startOpen={!canEdit} />
+            <DuesList items={dues} />
           </div>
         </div>
       )}
@@ -97,13 +92,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         ) : (
           <ul className="mt-1 divide-y divide-line rounded-xl border border-line bg-card px-3">
             {data.people.map((person) => {
-              const personDues = canEdit
-                ? upcomingDues(
-                    data.loans.filter((loan) => loan.borrowerId === person.id),
-                    data.payments,
-                    data.today,
-                  )
-                : [];
+              const personDues = upcomingDues(
+                data.loans.filter((loan) => loan.borrowerId === person.id),
+                data.payments,
+                data.today,
+              );
               return (
                 <li key={person.id} className="py-1.5">
                   <Link
@@ -113,7 +106,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     <span className="min-w-0 truncate font-medium">{person.name}</span>
                     <span className="shrink-0 text-muted">{formatINR(person.monthlyInterest)}</span>
                   </Link>
-                  {canEdit && personDues.length > 0 && (
+                  {personDues.length > 0 && (
                     <DuesList
                       items={personDues}
                       title="Dues"
@@ -155,6 +148,81 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+async function BorrowerHome({
+  borrowerId,
+  notice,
+  error,
+}: {
+  borrowerId: string | null;
+  notice?: string;
+  error?: string;
+}) {
+  if (!borrowerId) {
+    return <p className="text-xs text-muted">No records.</p>;
+  }
+
+  let ledger: Awaited<ReturnType<typeof getPersonLedger>>;
+  try {
+    ledger = await getPersonLedger(borrowerId);
+  } catch (err) {
+    return <DbError message={safeErrorMessage(err)} />;
+  }
+  if (!ledger?.summary) {
+    return <p className="text-xs text-muted">No records.</p>;
+  }
+
+  const { borrower, summary, loans, payments, today } = ledger;
+  const months = buildMonthTable(loans, payments, today, "loan");
+  const bill = nextBill(months.rows);
+  const dues = upcomingDues(loans, payments, today);
+
+  return (
+    <div className="space-y-3">
+      <h1 className="font-serif text-xl tracking-tight">{borrower.name}</h1>
+      <Notice notice={notice} error={error} />
+      <section className="rounded-2xl bg-green-deep px-3 py-3 text-white">
+        <p className="text-xs text-white/70">You have to pay</p>
+        <p className="font-serif text-2xl tracking-tight">{formatINR(bill?.amount ?? 0)}</p>
+        {bill ? (
+          <p className="mt-1 text-[10px] text-white/75">Due {bill.dueText}</p>
+        ) : (
+          <p className="mt-1 text-[10px] text-white/75">Nothing is due right now.</p>
+        )}
+        <dl className="mt-3 grid grid-cols-4 gap-2 border-t border-white/15 pt-3">
+          <div>
+            <dt className="text-[10px] text-white/70">Taken</dt>
+            <dd className="text-sm font-semibold">{formatINR(summary.given)}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] text-white/70">Returned</dt>
+            <dd className="text-sm font-semibold">{formatINR(summary.returned)}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] text-white/70">Have to give</dt>
+            <dd className="text-sm font-semibold">{formatINR(summary.outstanding)}</dd>
+          </div>
+          <div>
+            <dt className="text-[10px] text-white/70">Interest paid</dt>
+            <dd className="text-sm font-semibold">{formatINR(summary.interestCollected)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <MonthTable
+        columns={months.columns}
+        rows={months.rows}
+        nameLabel="Record"
+        canEdit={false}
+        showDueDates
+        returnTo="/?notice=payment#months"
+        interestHref="/interest"
+      />
+
+      <DuesList items={dues} startOpen showName={false} />
     </div>
   );
 }

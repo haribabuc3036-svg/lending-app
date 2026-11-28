@@ -8,6 +8,7 @@ import { DbError, NeonSetup } from "@/components/neon-setup";
 import { Notice } from "@/components/notice";
 import { PersonEditor } from "@/components/person-editor";
 import { CredentialForm } from "@/components/credential-form";
+import { DuesList } from "@/components/dues-list";
 import { MonthTable } from "@/components/month-table";
 import { primaryButton } from "@/components/ui";
 import { ScrollToHash } from "@/components/scroll-to-hash";
@@ -18,7 +19,7 @@ import {
   safeErrorMessage,
 } from "@/lib/format";
 import { getBorrower, getPersonLedger } from "@/lib/ledger";
-import { buildMonthTable, nextBill } from "@/lib/months";
+import { buildMonthTable, nextBill, upcomingDues } from "@/lib/months";
 import { getActor, getSession } from "@/lib/session";
 import { adminLoginReady, findViewerByBorrower } from "@/lib/users";
 
@@ -57,8 +58,8 @@ export default async function PersonPage({
   if (databaseMode() === "unconfigured") return <NeonSetup />;
 
   const { id } = await params;
-  if (actor.role === "viewer" && actor.borrowerId !== id) {
-    redirect(actor.borrowerId ? `/people/${actor.borrowerId}` : "/");
+  if (actor.role === "viewer") {
+    redirect("/");
   }
   const query = await searchParams;
 
@@ -151,8 +152,13 @@ export default async function PersonPage({
             rows={months.rows}
             nameLabel="Record"
             canEdit={canEdit}
+            showDueDates={false}
             returnTo={`/people/${borrower.id}?notice=payment#months`}
             interestHref={`/interest?person=${borrower.id}`}
+          />
+          <DuesList
+            items={upcomingDues(loans, payments, today)}
+            showName={false}
           />
         </section>
 

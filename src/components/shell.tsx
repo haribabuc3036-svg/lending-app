@@ -40,12 +40,14 @@ export async function Shell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
           <div className="flex shrink-0 items-center">
-            <Link
-              href="/browse"
-              className="inline-flex min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-green"
-            >
-              More
-            </Link>
+            {role === "admin" && (
+              <Link
+                href="/browse"
+                className="inline-flex min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-green"
+              >
+                More
+              </Link>
+            )}
             {showLogins && (
               <Link
                 href="/logins"
