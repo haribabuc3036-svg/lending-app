@@ -353,10 +353,10 @@ export function upcomingDues(
   loans: MonthLoan[],
   payments: MonthPayment[],
   today: string,
-  limit = 10,
+  limit = 60,
 ): DueLine[] {
   const items: DueLine[] = [];
-  const end = shiftMonth(monthKey(today), 18);
+  const end = shiftMonth(monthKey(today), 24);
   for (const loan of loans) {
     if (!isOpen(loan.outstanding)) continue;
     const loanPayments = payments.filter((payment) => payment.loanId === loan.id);
@@ -376,9 +376,10 @@ export function upcomingDues(
       month = shiftMonth(month, 1);
     }
   }
-  return items
-    .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.name.localeCompare(b.name))
-    .slice(0, limit);
+  const sorted = items.sort(
+    (a, b) => a.dueOn.localeCompare(b.dueOn) || a.name.localeCompare(b.name),
+  );
+  return limit > 0 ? sorted.slice(0, limit) : sorted;
 }
 
 export function nextInterestDue(
