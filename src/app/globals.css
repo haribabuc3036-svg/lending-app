@@ -92,9 +92,11 @@ dialog::backdrop {
 .month-scroller {
   container-type: inline-size;
   overflow-x: auto;
+  overflow-y: visible;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
-  touch-action: pan-x;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
 }
 
 .month-table {
