@@ -81,7 +81,7 @@ export function LoanCard({
 
       <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-xs uppercase tracking-[0.12em] text-muted">Given</dt>
+          <dt className="text-xs uppercase tracking-[0.12em] text-muted">Taken</dt>
           <dd className="text-right font-medium">{formatINR(loan.principal)}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3">

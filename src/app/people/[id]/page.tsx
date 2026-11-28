@@ -128,11 +128,7 @@ export default async function PersonPage({
           )}
           <dl className="mt-2 grid grid-cols-4 gap-1 border-t border-white/15 pt-2">
             <div>
-              <dt className="text-[10px] text-white/70">Still with them</dt>
-              <dd className="text-xs font-semibold">{formatINR(summary.outstanding)}</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] text-white/70">Given</dt>
+              <dt className="text-[10px] text-white/70">Taken</dt>
               <dd className="text-xs font-semibold">{formatINR(summary.given)}</dd>
             </div>
             <div>
@@ -140,7 +136,11 @@ export default async function PersonPage({
               <dd className="text-xs font-semibold">{formatINR(summary.returned)}</dd>
             </div>
             <div>
-              <dt className="text-[10px] text-white/70">Interest received</dt>
+              <dt className="text-[10px] text-white/70">Have to give</dt>
+              <dd className="text-xs font-semibold">{formatINR(summary.outstanding)}</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] text-white/70">Interest paid</dt>
               <dd className="text-xs font-semibold">{formatINR(summary.interestCollected)}</dd>
             </div>
           </dl>

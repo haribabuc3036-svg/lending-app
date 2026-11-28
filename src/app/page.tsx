@@ -54,11 +54,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             )}
             <dl className="mt-2 space-y-1 border-t border-white/15 pt-2 text-[10px]">
               <div className="flex items-baseline justify-between gap-1">
-                <dt className="min-w-0 text-white/70">Still with them</dt>
-                <dd className="font-semibold">{formatINR(data.outstanding)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <dt className="text-white/70">Given</dt>
+                <dt className="text-white/70">Taken</dt>
                 <dd className="font-semibold">{formatINR(data.givenTotal)}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-1">
@@ -66,7 +62,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <dd className="font-semibold">{formatINR(data.returnedTotal)}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-1">
-                <dt className="min-w-0 text-white/70">Interest received</dt>
+                <dt className="min-w-0 text-white/70">Have to give</dt>
+                <dd className="font-semibold">{formatINR(data.outstanding)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-1">
+                <dt className="min-w-0 text-white/70">Interest paid</dt>
                 <dd className="font-semibold">{formatINR(data.interestAllTime)}</dd>
               </div>
             </dl>

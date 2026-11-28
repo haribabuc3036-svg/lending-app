@@ -36,22 +36,8 @@ function matches(row: MonthRow, filter: Filter) {
   return kind === filter;
 }
 
-function visibleIndexes(rows: MonthRow[], count: number) {
-  const shown: number[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const cells = rows.map((row) => row.cells[index]).filter((cell) => cell);
-    if (cells.some((cell) => cell.status !== "none")) shown.push(index);
-  }
-  if (shown.length === 0 || shown.length >= 3 || count <= shown.length) return shown;
-  const keep = new Set(shown);
-  let left = shown[0];
-  let right = shown[shown.length - 1];
-  while (keep.size < 3 && (left > 0 || right < count - 1)) {
-    if (right < count - 1) keep.add(++right);
-    if (keep.size >= 3) break;
-    if (left > 0) keep.add(--left);
-  }
-  return [...keep].sort((a, b) => a - b);
+function visibleIndexes(count: number) {
+  return Array.from({ length: count }, (_, index) => index);
 }
 
 export function MonthTable({
@@ -78,25 +64,28 @@ export function MonthTable({
   const [filter, setFilter] = useState<Filter>("active");
   const scroller = useRef<HTMLDivElement>(null);
   const filtered = useMemo(() => rows.filter((row) => matches(row, filter)), [rows, filter]);
-  const indexes = useMemo(
-    () => visibleIndexes(filtered, columns.length),
-    [filtered, columns.length],
-  );
+  const indexes = useMemo(() => visibleIndexes(columns.length), [columns.length]);
   const viewColumns = indexes.map((index) => columns[index]);
   const viewRows = filtered.map((row) => ({
     ...row,
     cells: indexes.map((index) => row.cells[index]),
   }));
   const indexKey = indexes.join(",");
+  const currentKey = columns.find((column) => column.current)?.key ?? "";
 
   useEffect(() => {
     const node = scroller.current;
-    if (!node || window.innerWidth < 640) return;
-    const current = node.querySelector<HTMLElement>("[data-current='true']");
-    const sticky = node.querySelector("th");
-    const stickyWidth = sticky?.getBoundingClientRect().width ?? 0;
-    node.scrollLeft = current ? Math.max(0, current.offsetLeft - stickyWidth) : 0;
-  }, [filter, indexKey]);
+    if (!node) return;
+    const align = () => {
+      const current = node.querySelector<HTMLElement>("[data-current='true']");
+      const sticky = node.querySelector("th");
+      const stickyWidth = sticky?.getBoundingClientRect().width ?? 0;
+      node.scrollLeft = current ? Math.max(0, current.offsetLeft - stickyWidth) : 0;
+    };
+    align();
+    const frame = window.requestAnimationFrame(align);
+    return () => window.cancelAnimationFrame(frame);
+  }, [filter, indexKey, currentKey]);
 
   if (rows.length === 0) return null;
 
@@ -150,7 +139,7 @@ export function MonthTable({
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr className="border-b border-line">
-                <th className={`${col} sticky left-0 z-10 bg-white text-left font-medium text-muted`}>
+                <th className={`${col} sticky left-0 z-[1] bg-white text-left font-medium text-muted`}>
                   {nameLabel}
                 </th>
                 {viewColumns.map((column) => (
@@ -175,7 +164,7 @@ export function MonthTable({
             <tbody>
               {viewRows.map((row) => (
                 <tr key={row.key} className="border-b border-line last:border-0">
-                  <th className={`${col} sticky left-0 z-10 bg-white text-left align-top font-semibold`}>
+                  <th className={`${col} sticky left-0 z-[1] bg-white text-left align-top font-semibold`}>
                     <Link href={row.href} className="block rounded-xl py-1">
                       <NameCell row={row} />
                     </Link>
@@ -197,7 +186,7 @@ export function MonthTable({
             {viewRows.length > 1 && (
               <tfoot>
                 <tr className="border-t border-line bg-paper">
-                  <th className={`${col} sticky left-0 z-10 bg-paper text-left font-semibold`}>All</th>
+                  <th className={`${col} sticky left-0 z-[1] bg-paper text-left font-semibold`}>All</th>
                   {sumMonthCells(viewRows).map((cell, index) => (
                     <td
                       key={`total-${viewColumns[index]?.key ?? index}`}
