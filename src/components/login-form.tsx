@@ -40,7 +40,7 @@ export function LoginForm({ next }: { next: string }) {
         </p>
       )}
       <button className={primaryButton} disabled={pending}>
-        {pending ? "Opening…" : "Open ledger"}
+        {pending ? "Signing in…" : "Login"}
       </button>
     </form>
   );

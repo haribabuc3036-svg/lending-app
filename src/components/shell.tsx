@@ -58,7 +58,7 @@ export async function Shell({ children }: { children: React.ReactNode }) {
             {actor && (
               <form action={logout}>
                 <button className="inline-flex min-h-11 touch-manipulation items-center px-2 text-sm font-medium text-muted hover:text-ink">
-                  Lock
+                  Logout
                 </button>
               </form>
             )}
