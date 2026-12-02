@@ -60,19 +60,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="space-y-3 sm:space-y-5">
       <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
-      <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <Link
           href="/new"
-          className="inline-flex min-h-9 touch-manipulation items-center justify-center gap-1 rounded-full bg-green px-2.5 py-2 text-[11px] font-semibold text-white shadow-[0_10px_22px_-12px_rgba(14,107,79,0.85)] transition hover:bg-green-deep sm:min-h-11 sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-sm"
+          className="inline-flex min-h-10 touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 py-2 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(14,107,79,0.85)] transition hover:bg-green-deep sm:min-h-11"
         >
-          <Plus size={15} strokeWidth={2.2} aria-hidden />
+          <Plus size={16} strokeWidth={2.2} aria-hidden />
           <span className="truncate">Add entry</span>
         </Link>
         <Link
           href="/interest"
-          className="inline-flex min-h-9 touch-manipulation items-center justify-center gap-1 rounded-full border border-green bg-white px-2.5 py-2 text-[11px] font-semibold text-green transition hover:bg-green/5 sm:min-h-11 sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-sm"
+          className="inline-flex min-h-10 touch-manipulation items-center justify-center gap-1.5 rounded-full border border-green bg-white px-3 py-2 text-sm font-semibold text-green transition hover:bg-green/5 sm:min-h-11"
         >
-          <Percent size={15} strokeWidth={2.2} aria-hidden />
+          <Percent size={16} strokeWidth={2.2} aria-hidden />
           <span className="truncate">Interest</span>
         </Link>
       </div>
@@ -121,10 +121,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 data.today,
               );
               return (
-                <li key={person.id} className="px-2.5 py-2 sm:px-3.5 sm:py-3">
+                <li key={person.id} className="px-3 py-2.5 sm:px-3.5 sm:py-3">
                   <Link
                     href={`/people/${person.id}`}
-                    className="flex min-h-8 items-center gap-2 text-[11px] active:opacity-80 sm:min-h-11 sm:gap-3 sm:text-sm"
+                    className="flex min-h-10 items-center gap-2.5 text-xs active:opacity-80 sm:min-h-11 sm:gap-3 sm:text-sm"
                   >
                     <Initials name={person.name} />
                     <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
@@ -162,7 +162,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <li key={payment.id}>
                   <Link
                     href={`/records/${payment.loanId}`}
-                    className="flex min-h-8 items-center gap-2 px-2.5 py-1.5 text-[11px] leading-tight active:bg-paper/70 sm:min-h-12 sm:gap-3 sm:px-3.5 sm:py-3 sm:text-sm"
+                    className="flex min-h-10 items-center gap-2.5 px-3 py-2.5 text-xs active:bg-paper/70 sm:min-h-12 sm:gap-3 sm:px-3.5 sm:py-3 sm:text-sm"
                   >
                     <IconWell
                       icon={Icon}

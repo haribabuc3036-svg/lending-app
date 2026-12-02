@@ -79,8 +79,8 @@ export function MonthTable({
   if (rows.length === 0) return null;
 
   const col =
-    "month-col px-0.5 py-1 text-center text-[10px] leading-tight sm:px-1.5 sm:py-1.5 sm:text-xs sm:leading-snug md:text-sm";
-  const nameCol = `${col} sticky left-0 z-[1] pl-2.5 text-left sm:pl-3`;
+    "month-col px-1 py-1.5 text-center text-xs leading-snug sm:px-1.5 sm:py-2 sm:text-sm";
+  const nameCol = `${col} sticky left-0 z-[1] pl-2.5 text-left sm:pl-3.5`;
 
   return (
     <div className="max-w-full overflow-hidden rounded-2xl border border-line bg-white shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
@@ -150,7 +150,7 @@ export function MonthTable({
       ) : (
         <div ref={scroller} className="month-scroller">
           <table
-            className="month-table text-left text-[10px] leading-tight sm:text-xs sm:leading-snug md:text-sm"
+            className="month-table text-left text-xs leading-snug sm:text-sm"
             style={{ "--cols": viewColumns.length + 1 } as CSSProperties}
           >
             <caption className="sr-only">{caption}</caption>
@@ -172,7 +172,7 @@ export function MonthTable({
                     <span className="block">{column.month}</span>
                     <span className="block">{column.year}</span>
                     {column.current && (
-                      <span className="mt-0.5 inline-flex items-center justify-center rounded-full bg-green px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white sm:text-[11px]">
+                      <span className="mt-0.5 inline-flex items-center justify-center rounded-full bg-green px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white sm:text-xs">
                         Now
                       </span>
                     )}
@@ -188,7 +188,7 @@ export function MonthTable({
                       <NameCell row={row} />
                       <Link
                         href={row.href}
-                        className="mt-1 inline-flex min-h-6 items-center text-[10px] font-semibold text-green sm:min-h-7 sm:text-xs"
+                        className="mt-1 inline-flex min-h-7 items-center text-xs font-semibold text-green sm:min-h-8 sm:text-sm"
                       >
                         View details
                       </Link>
@@ -299,10 +299,10 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   if (cell.status === "paid") {
     return (
       <>
-        <span className="text-[10px] font-semibold leading-none text-muted line-through decoration-2 sm:text-sm">
+        <span className="text-xs font-semibold leading-tight text-muted line-through decoration-2 sm:text-sm">
           {formatINR(cell.due)}
         </span>
-        <span className="text-[8px] font-semibold uppercase leading-none tracking-wide text-green sm:mt-0.5 sm:text-xs">
+        <span className="text-[10px] font-semibold uppercase leading-tight tracking-wide text-green sm:mt-0.5 sm:text-xs">
           Paid
         </span>
       </>
@@ -311,24 +311,24 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   if (cell.status === "partial") {
     return (
       <>
-        <span className="text-[10px] font-semibold leading-none sm:text-sm">
+        <span className="text-xs font-semibold leading-tight sm:text-sm">
           {formatINR(cell.due)}
         </span>
-        <span className="text-[8px] leading-none text-muted sm:mt-0.5 sm:text-xs">
+        <span className="text-[10px] leading-tight text-muted sm:mt-0.5 sm:text-xs">
           {formatINR(cell.paid)} entered
-          {showDueDates && cell.dueText ? ` · Due ${cell.dueText}` : ""}
+          {showDueDates && cell.dueText ? ` · ${cell.dueText}` : ""}
         </span>
       </>
     );
   }
   return (
     <>
-      <span className="text-[10px] font-semibold leading-none sm:text-sm">
+      <span className="text-xs font-semibold leading-tight sm:text-sm">
         {formatINR(cell.due)}
       </span>
-      {showDueDates && (
-        <span className="text-[8px] leading-none text-muted sm:mt-0.5 sm:text-xs">
-          {cell.dueText ? `Due ${cell.dueText}` : "Due"}
+      {showDueDates && cell.dueText && (
+        <span className="text-[10px] leading-tight text-muted sm:mt-0.5 sm:text-xs">
+          {cell.dueText}
         </span>
       )}
     </>
@@ -353,12 +353,12 @@ function MarkSubmit() {
       disabled={pending}
       aria-busy={pending}
       aria-label="Mark interest paid"
-      className="inline-flex min-h-7 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full bg-green px-1 text-[9px] font-semibold leading-none text-white disabled:opacity-60 sm:min-h-10 sm:gap-1 sm:px-2 sm:text-xs"
+      className="inline-flex min-h-9 w-full touch-manipulation items-center justify-center gap-1 rounded-full bg-green px-2 text-xs font-semibold leading-tight text-white disabled:opacity-60 sm:min-h-10 sm:text-sm"
     >
       {pending ? (
-        <Spinner size={11} />
+        <Spinner size={13} />
       ) : (
-        <Check size={11} strokeWidth={2.4} aria-hidden />
+        <Check size={13} strokeWidth={2.4} aria-hidden />
       )}
       {pending ? (
         "…"
@@ -396,12 +396,12 @@ function UnpaidSubmit() {
       disabled={pending}
       aria-busy={pending}
       aria-label="Mark interest unpaid"
-      className="inline-flex min-h-7 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full border border-line bg-white px-1 text-[9px] font-semibold leading-none text-ink disabled:opacity-60 sm:min-h-10 sm:gap-1 sm:px-2 sm:text-xs"
+      className="inline-flex min-h-9 w-full touch-manipulation items-center justify-center gap-1 rounded-full border border-line bg-white px-2 text-xs font-semibold leading-tight text-ink disabled:opacity-60 sm:min-h-10 sm:text-sm"
     >
       {pending ? (
-        <Spinner size={11} />
+        <Spinner size={13} />
       ) : (
-        <RotateCcw size={11} strokeWidth={2.4} aria-hidden />
+        <RotateCcw size={13} strokeWidth={2.4} aria-hidden />
       )}
       {pending ? "…" : "Unpaid"}
     </button>

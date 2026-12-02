@@ -88,7 +88,7 @@ export async function Shell({ children }: { children: React.ReactNode }) {
       )}
       <main
         id="content"
-        className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-3 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-[13px] leading-snug sm:px-4 sm:py-6 sm:text-sm sm:leading-normal"
+        className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm leading-snug sm:px-4 sm:py-6 sm:leading-normal"
       >
         {children}
       </main>
