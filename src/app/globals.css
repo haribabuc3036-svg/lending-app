@@ -123,18 +123,11 @@ dialog::backdrop {
 
 .month-current {
   background: linear-gradient(180deg, #d9efe4 0%, #e7f3ee 48%, #eef7f2 100%);
-  border-left: 2px solid var(--green);
-  border-right: 2px solid var(--green);
 }
 
 .month-current-head {
   color: var(--green-deep);
   font-weight: 700;
-  border-top: 2px solid var(--green);
-}
-
-.month-table tfoot .month-current {
-  border-bottom: 2px solid var(--green);
 }
 
 @media (min-width: 640px) {

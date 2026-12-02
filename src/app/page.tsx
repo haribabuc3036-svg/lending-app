@@ -221,7 +221,16 @@ async function BorrowerHome({
     <div className="space-y-5">
       <div className="flex items-center gap-3">
         <Initials name={borrower.name} className="h-11 w-11 text-sm" />
-        <h1 className="font-serif text-2xl tracking-tight">{borrower.name}</h1>
+        <h1 className="min-w-0 flex-1 truncate font-serif text-2xl tracking-tight">
+          {borrower.name}
+        </h1>
+        <Link
+          href="/interest"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-green bg-white px-3 text-xs font-semibold text-green sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-sm"
+        >
+          <Percent size={14} strokeWidth={2.2} aria-hidden />
+          Interest
+        </Link>
       </div>
       <Notice notice={notice} error={error} />
       <StatCard

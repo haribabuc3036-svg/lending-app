@@ -71,13 +71,16 @@ export default async function InterestPage({
     .map((person) => ({ id: person.id, name: person.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  const rowClass =
+    "flex min-h-8 items-center gap-2 px-2.5 py-1.5 text-[11px] leading-tight active:bg-paper/70 sm:min-h-11 sm:gap-3 sm:px-3.5 sm:py-2.5 sm:text-sm";
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       <Link
         href={backHref}
-        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-green sm:min-h-10 sm:text-sm"
       >
-        <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
+        <ArrowLeft size={15} strokeWidth={2.2} aria-hidden />
         Back
       </Link>
 
@@ -85,26 +88,28 @@ export default async function InterestPage({
         <InterestPersonFilter people={people} selectedId={selectedPersonId} />
       )}
 
-      <StatCard eyebrow="Interest each month" amount={monthly} stats={[]} />
+      <StatCard compact eyebrow="Interest each month" amount={monthly} stats={[]} />
 
       <section>
         <SectionTitle icon={Percent}>Open</SectionTitle>
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
+        <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
           {open.length === 0 ? (
-            <li className="px-4 py-3.5 text-sm text-muted">None</li>
+            <li className="px-2.5 py-2 text-[11px] text-muted sm:px-4 sm:py-3.5 sm:text-sm">
+              None
+            </li>
           ) : (
             open.map((loan) => {
               const due = nextInterestDue(loan, data.payments, data.today);
               return (
                 <li key={loan.id}>
-                  <Link
-                    href={`/records/${loan.id}`}
-                    className="flex min-h-12 items-center gap-3 px-3.5 py-3 text-sm active:bg-paper/70"
-                  >
+                  <Link href={`/records/${loan.id}`} className={rowClass}>
                     {hideName ? (
                       <IconWell icon={CalendarDays} tone="soft" size="sm" />
                     ) : (
-                      <Initials name={loan.borrowerName} />
+                      <Initials
+                        name={loan.borrowerName}
+                        className="h-7 w-7 text-[10px] sm:h-9 sm:w-9 sm:text-xs"
+                      />
                     )}
                     <span className="min-w-0 flex-1">
                       {!hideName && (
@@ -113,7 +118,11 @@ export default async function InterestPage({
                         </span>
                       )}
                       <span
-                        className={hideName ? "font-medium" : "text-xs text-muted"}
+                        className={
+                          hideName
+                            ? "font-medium"
+                            : "text-[10px] text-muted sm:text-xs"
+                        }
                       >
                         {formatDate(loan.givenOn)}
                       </span>
@@ -122,7 +131,7 @@ export default async function InterestPage({
                       <span className="block font-semibold">
                         {formatINR(loan.monthlyInterest)}
                       </span>
-                      <span className="block text-xs text-muted">
+                      <span className="block text-[10px] text-muted sm:text-xs">
                         {formatRate(loan.monthlyRate)}
                         {showBorrowerRate && loan.borrowerRate > 0
                           ? ` · they ${formatRate(loan.borrowerRate)}`
@@ -141,17 +150,17 @@ export default async function InterestPage({
       {closed.length > 0 && (
         <section>
           <SectionTitle icon={Archive}>Closed</SectionTitle>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
+          <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
             {closed.map((loan) => (
               <li key={loan.id}>
-                <Link
-                  href={`/records/${loan.id}`}
-                  className="flex min-h-12 items-center gap-3 px-3.5 py-3 text-sm active:bg-paper/70"
-                >
+                <Link href={`/records/${loan.id}`} className={rowClass}>
                   {hideName ? (
                     <IconWell icon={Archive} tone="paper" size="sm" />
                   ) : (
-                    <Initials name={loan.borrowerName} />
+                    <Initials
+                      name={loan.borrowerName}
+                      className="h-7 w-7 text-[10px] sm:h-9 sm:w-9 sm:text-xs"
+                    />
                   )}
                   <span className="min-w-0 flex-1">
                     {!hideName && (
@@ -160,7 +169,11 @@ export default async function InterestPage({
                       </span>
                     )}
                     <span
-                      className={hideName ? "font-medium" : "text-xs text-muted"}
+                      className={
+                        hideName
+                          ? "font-medium"
+                          : "text-[10px] text-muted sm:text-xs"
+                      }
                     >
                       {formatDate(loan.givenOn)}
                     </span>
