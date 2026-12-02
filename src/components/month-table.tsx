@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useFormStatus } from "react-dom";
+import { Check, RotateCcw } from "lucide-react";
 import { markInterestPaid, markInterestUnpaid } from "@/app/actions";
+import { Spinner } from "@/components/spinner";
 import { formatINR } from "@/lib/format";
 import {
   sumMonthCells,
@@ -14,26 +16,11 @@ import {
   type MonthRow,
 } from "@/lib/months";
 
-type Filter = "active" | "partial" | "settled" | "all";
-
-const filters: { id: Filter; label: string }[] = [
-  { id: "active", label: "Active" },
-  { id: "partial", label: "Partially paid" },
-  { id: "settled", label: "Overall paid" },
-  { id: "all", label: "All" },
-];
-
-function rowKind(row: MonthRow): Exclude<Filter, "all"> {
-  if (row.outstanding < 0.01) return "settled";
-  if (row.principalPaid >= 0.01) return "partial";
-  return "active";
-}
+type Filter = "active" | "all";
 
 function matches(row: MonthRow, filter: Filter) {
-  const kind = rowKind(row);
   if (filter === "all") return true;
-  if (filter === "active") return kind !== "settled";
-  return kind === filter;
+  return row.outstanding >= 0.01;
 }
 
 function visibleIndexes(count: number) {
@@ -49,7 +36,7 @@ export function MonthTable({
   returnTo = "/?notice=payment#months",
   showDetails = true,
   showDueDates = true,
-  interestHref = "/interest",
+  showFilters = true,
 }: {
   columns: MonthColumn[];
   rows: MonthRow[];
@@ -59,11 +46,15 @@ export function MonthTable({
   returnTo?: string;
   showDetails?: boolean;
   showDueDates?: boolean;
-  interestHref?: string;
+  showFilters?: boolean;
 }) {
   const [filter, setFilter] = useState<Filter>("active");
   const scroller = useRef<HTMLDivElement>(null);
-  const filtered = useMemo(() => rows.filter((row) => matches(row, filter)), [rows, filter]);
+  const activeFilter = showFilters ? filter : "active";
+  const filtered = useMemo(
+    () => rows.filter((row) => matches(row, activeFilter)),
+    [rows, activeFilter],
+  );
   const indexes = useMemo(() => visibleIndexes(columns.length), [columns.length]);
   const viewColumns = indexes.map((index) => columns[index]);
   const viewRows = filtered.map((row) => ({
@@ -85,44 +76,71 @@ export function MonthTable({
     align();
     const frame = window.requestAnimationFrame(align);
     return () => window.cancelAnimationFrame(frame);
-  }, [filter, indexKey, currentKey]);
+  }, [activeFilter, indexKey, currentKey]);
 
   if (rows.length === 0) return null;
 
-  const col = "month-col px-0.5 py-1 text-center text-[10px] leading-tight";
+  const col = "month-col px-1.5 py-2 text-center text-xs leading-snug sm:text-sm";
 
   return (
-    <div className="max-w-full rounded-2xl border border-line bg-white">
-      <div className="flex items-center gap-2 px-2 py-2">
-        <select
-          aria-label="Record filters"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value as Filter)}
-          className="min-h-8 min-w-0 flex-1 rounded-lg border border-line bg-white px-2 text-xs text-ink"
-        >
-          {filters.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-        <Link
-          href={interestHref}
-          className="inline-flex min-h-8 shrink-0 items-center rounded-full bg-green px-3 text-xs font-semibold text-white"
-        >
-          Interest
-        </Link>
-      </div>
+    <div className="max-w-full overflow-hidden rounded-2xl border border-line bg-white shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
+      {showFilters && (
+        <div className="flex items-center gap-2 px-3 py-2.5">
+          <div
+            role="group"
+            aria-label="Record filters"
+            className="relative grid min-h-11 w-full grid-cols-2 rounded-full border border-line bg-paper p-1"
+          >
+            <span
+              aria-hidden
+              className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-green shadow-[0_8px_16px_-12px_rgba(14,107,79,0.9)] transition-transform duration-300 ease-out ${
+                filter === "all" ? "translate-x-full" : "translate-x-0"
+              }`}
+            />
+            {(
+              [
+                ["active", "Active"],
+                ["all", "All"],
+              ] as const
+            ).map(([id, label]) => {
+              const selected = filter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setFilter(id)}
+                  className={`relative z-[1] inline-flex min-h-9 touch-manipulation items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-300 ${
+                    selected ? "text-white" : "text-muted"
+                  }`}
+                >
+                  {id === "active" && (
+                    <span
+                      aria-hidden
+                      className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+                        selected
+                          ? "bg-white filter-active-dot"
+                          : "bg-green/55"
+                      }`}
+                    />
+                  )}
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {viewRows.length === 0 ? (
         <p className="px-4 pb-4 text-sm text-muted">No records in this filter.</p>
       ) : viewColumns.length === 0 ? (
-        filter === "active" ? (
+        activeFilter === "active" ? (
           <p className="px-4 pb-4 text-sm text-muted">Nothing left to collect in these months.</p>
         ) : (
           <ul className="divide-y divide-line border-t border-line">
             {viewRows.map((row) => (
-              <li key={row.key} className="px-4 py-3">
-                <Link href={row.href} className="block font-semibold">
+              <li key={row.key} className="px-4 py-3.5">
+                <Link href={row.href} className="block text-sm font-semibold">
                   <NameCell row={row} />
                 </Link>
                 {showDetails && <RecordDetails loanId={row.loanId} />}
@@ -133,7 +151,7 @@ export function MonthTable({
       ) : (
         <div ref={scroller} className="month-scroller">
           <table
-            className="month-table text-left text-[10px] leading-tight"
+            className="month-table text-left text-xs leading-snug sm:text-sm"
             style={{ "--cols": viewColumns.length + 1 } as CSSProperties}
           >
             <caption className="sr-only">{caption}</caption>
@@ -153,7 +171,7 @@ export function MonthTable({
                     <span className="block">{column.month}</span>
                     <span className="block">{column.year}</span>
                     {column.current && (
-                      <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wide text-green">
+                      <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wide text-green sm:text-xs">
                         Now
                       </span>
                     )}
@@ -165,7 +183,7 @@ export function MonthTable({
               {viewRows.map((row) => (
                 <tr key={row.key} className="border-b border-line last:border-0">
                   <th className={`${col} sticky left-0 z-[1] bg-white text-left align-top font-semibold`}>
-                    <Link href={row.href} className="block rounded-xl py-1">
+                    <Link href={row.href} className="block rounded-xl py-1.5">
                       <NameCell row={row} />
                     </Link>
                     {showDetails && <RecordDetails loanId={row.loanId} />}
@@ -212,7 +230,7 @@ function RecordDetails({ loanId }: { loanId: string | null }) {
   return (
     <Link
       href={`/records/${loanId}`}
-      className="mt-0.5 inline-flex items-center text-[10px] font-semibold text-green sm:text-xs"
+      className="mt-1 inline-flex min-h-8 items-center text-xs font-semibold text-green"
     >
       View details
     </Link>
@@ -220,8 +238,9 @@ function RecordDetails({ loanId }: { loanId: string | null }) {
 }
 
 function NameCell({ row }: { row: MonthRow }) {
-  const kind = rowKind(row);
-  if (kind === "partial" || kind === "settled") {
+  const settled = row.outstanding < 0.01;
+  const partial = !settled && row.principalPaid >= 0.01;
+  if (partial || settled) {
     return (
       <>
         <span className="block truncate">{row.title}</span>
@@ -229,7 +248,7 @@ function NameCell({ row }: { row: MonthRow }) {
           {formatINR(row.principal)}
         </span>
         <span className="block font-semibold text-ink">
-          {kind === "partial" ? `${formatINR(row.outstanding)} left` : "Overall paid"}
+          {partial ? `${formatINR(row.outstanding)} left` : "Overall paid"}
         </span>
         {row.rateText && (
           <span className="block font-normal text-muted">{row.rateText}</span>
@@ -262,12 +281,12 @@ function Cell({
       {cell.href ? (
         <Link
           href={cell.href}
-          className="flex w-full flex-col items-center justify-center rounded-md px-0.5 py-0.5"
+          className="flex w-full flex-col items-center justify-center rounded-md px-0.5 py-1"
         >
           {content}
         </Link>
       ) : (
-        <div className="flex w-full flex-col items-center justify-center px-0.5 py-0.5">
+        <div className="flex w-full flex-col items-center justify-center px-0.5 py-1">
           {content}
         </div>
       )}
@@ -286,16 +305,20 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   if (cell.status === "paid") {
     return (
       <>
-        <span className="font-semibold text-muted line-through decoration-2">{formatINR(cell.due)}</span>
-        <span className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-green">Paid</span>
+        <span className="text-sm font-semibold text-muted line-through decoration-2">
+          {formatINR(cell.due)}
+        </span>
+        <span className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-green">
+          Paid
+        </span>
       </>
     );
   }
   if (cell.status === "partial") {
     return (
       <>
-        <span className="font-semibold">{formatINR(cell.due)}</span>
-        <span className="mt-0.5 text-[11px] text-muted">
+        <span className="text-sm font-semibold">{formatINR(cell.due)}</span>
+        <span className="mt-0.5 text-xs text-muted">
           {formatINR(cell.paid)} entered
           {showDueDates && cell.dueText ? ` · Due ${cell.dueText}` : ""}
         </span>
@@ -304,9 +327,9 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   }
   return (
     <>
-      <span className="font-semibold">{formatINR(cell.due)}</span>
+      <span className="text-sm font-semibold">{formatINR(cell.due)}</span>
       {showDueDates && (
-        <span className="mt-0.5 text-[11px] text-muted">
+        <span className="mt-0.5 text-xs text-muted">
           {cell.dueText ? `Due ${cell.dueText}` : "Due"}
         </span>
       )}
@@ -330,9 +353,15 @@ function MarkSubmit() {
     <button
       type="submit"
       disabled={pending}
+      aria-busy={pending}
       aria-label="Mark interest paid"
-      className="inline-flex min-h-7 w-full touch-manipulation items-center justify-center rounded-full bg-green px-0.5 text-[10px] font-semibold leading-tight text-white disabled:opacity-60"
+      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1 rounded-full bg-green px-2 text-xs font-semibold leading-tight text-white disabled:opacity-60"
     >
+      {pending ? (
+        <Spinner size={14} />
+      ) : (
+        <Check size={14} strokeWidth={2.4} aria-hidden />
+      )}
       {pending ? "Saving…" : "Mark paid"}
     </button>
   );
@@ -360,9 +389,15 @@ function UnpaidSubmit() {
     <button
       type="submit"
       disabled={pending}
+      aria-busy={pending}
       aria-label="Mark interest unpaid"
-      className="inline-flex min-h-7 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-0.5 text-[10px] font-semibold leading-tight text-ink disabled:opacity-60"
+      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1 rounded-full border border-line bg-white px-2 text-xs font-semibold leading-tight text-ink disabled:opacity-60"
     >
+      {pending ? (
+        <Spinner size={14} />
+      ) : (
+        <RotateCcw size={13} strokeWidth={2.4} aria-hidden />
+      )}
       {pending ? "Saving…" : "Mark unpaid"}
     </button>
   );

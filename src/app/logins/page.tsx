@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { ArrowLeft, ChevronRight, KeyRound, ShieldCheck, UserRound } from "lucide-react";
 import { saveAdminLogin } from "@/app/actions";
 import { CredentialForm } from "@/components/credential-form";
+import { IconWell, Initials, SectionTitle } from "@/components/icons";
+import { NeonSetup } from "@/components/neon-setup";
 import { Notice } from "@/components/notice";
 import { databaseMode } from "@/lib/db";
 import { firstQuery } from "@/lib/format";
 import { getActor } from "@/lib/session";
 import { hasDbAdmin, listBorrowerLogins } from "@/lib/users";
-import { NeonSetup } from "@/components/neon-setup";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,6 @@ export default async function LoginsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await connection();
   if (databaseMode() === "unconfigured") return <NeonSetup />;
 
   const actor = await getActor();
@@ -29,45 +29,55 @@ export default async function LoginsPage({
   const people = adminReady ? await listBorrowerLogins() : [];
 
   return (
-    <div className="mx-auto min-w-0 max-w-lg">
-      <Link href="/" className="inline-flex min-h-8 items-center text-xs font-semibold text-green">
-        ← Home
+    <div className="mx-auto min-w-0 max-w-lg space-y-5">
+      <Link
+        href="/"
+        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+      >
+        <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
+        Home
       </Link>
-      <h1 className="mt-1 font-serif text-xl tracking-tight">Logins</h1>
-      <div className="mt-6">
-        <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
+      <div className="flex items-center gap-3">
+        <IconWell icon={KeyRound} tone="soft" size="lg" />
+        <h1 className="font-serif text-2xl tracking-tight">Logins</h1>
       </div>
+      <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
 
       {!adminReady ? (
-        <section className="rounded-3xl border border-line bg-card p-4 sm:p-5">
-          <h2 className="font-serif text-base">Your admin login</h2>
+        <section className="rounded-2xl border border-line bg-card p-4 shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:p-5">
+          <h2 className="flex items-center gap-2 font-serif text-lg tracking-tight">
+            <ShieldCheck size={18} className="text-green" aria-hidden />
+            Your admin login
+          </h2>
           <CredentialForm action={saveAdminLogin} submitLabel="Save my login" />
         </section>
       ) : (
-        <div className="space-y-6">
-          <section>
-            <h2 className="font-serif text-base">People</h2>
-            {people.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">Add a person on the overview first.</p>
-            ) : (
-              <ul className="mt-4 divide-y divide-line rounded-3xl border border-line bg-card px-4">
-                {people.map((person) => (
-                  <li key={person.id}>
-                    <Link
-                      href={`/people/${person.id}#login`}
-                      className="flex min-h-12 flex-col justify-center gap-1 py-3 hover:text-green sm:flex-row sm:items-baseline sm:justify-between"
-                    >
-                      <span className="min-w-0 break-words font-medium">{person.name}</span>
-                      <span className="text-sm text-muted">
+        <section>
+          <SectionTitle icon={UserRound}>People</SectionTitle>
+          {people.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">Add a person on the overview first.</p>
+          ) : (
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
+              {people.map((person) => (
+                <li key={person.id}>
+                  <Link
+                    href={`/people/${person.id}#login`}
+                    className="flex min-h-12 items-center gap-3 px-3.5 py-3 text-sm active:bg-paper/70"
+                  >
+                    <Initials name={person.name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{person.name}</span>
+                      <span className="text-xs text-muted">
                         {person.username ? person.username : "No login yet"}
                       </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-line" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </div>
   );

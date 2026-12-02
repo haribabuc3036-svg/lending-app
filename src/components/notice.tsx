@@ -1,3 +1,5 @@
+import { AlertCircle, CheckCircle2 } from "lucide-react";
+
 const messages: Record<string, string> = {
   loan: "Saved. This amount is now on the ledger.",
   payment: "Payment recorded.",
@@ -25,10 +27,11 @@ export function Notice({
   if (errorMessage) {
     return (
       <p
-        className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
+        className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger"
         role="alert"
       >
-        {errorMessage}
+        <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden />
+        <span>{errorMessage}</span>
       </p>
     );
   }
@@ -38,10 +41,11 @@ export function Notice({
 
   return (
     <p
-      className="mb-4 rounded-xl border border-green/20 bg-card px-4 py-3 text-sm text-green"
+      className="flex items-start gap-2.5 rounded-2xl border border-green/20 bg-[#eef7f2] px-4 py-3 text-sm text-green"
       role="status"
     >
-      {message}
+      <CheckCircle2 size={18} className="mt-0.5 shrink-0" aria-hidden />
+      <span>{message}</span>
     </p>
   );
 }

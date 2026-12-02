@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { ActionState } from "@/app/actions";
+import { PendingLabel } from "@/components/spinner";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
 
 const initialState: ActionState = { error: null };
@@ -68,8 +69,8 @@ export function CredentialForm({
           {state.error}
         </p>
       )}
-      <button className={primaryButton} disabled={pending}>
-        {pending ? "Saving…" : submitLabel}
+      <button className={primaryButton} disabled={pending} aria-busy={pending}>
+        {pending ? <PendingLabel>Saving…</PendingLabel> : submitLabel}
       </button>
     </form>
   );

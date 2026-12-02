@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { cache } from "react";
 import { databaseMode, getDb } from "@/lib/db";
 import { hashPassword } from "@/lib/passwords";
 
@@ -65,12 +66,12 @@ export async function getAuthSecret() {
   return secret;
 }
 
-export async function authRequired() {
+export const authRequired = cache(async () => {
   if (process.env.APP_PASSWORD?.trim()) return true;
   if (databaseMode() === "unconfigured") return false;
   if (usesLocalFiles()) return fs.existsSync(gateFile());
   return (await countUsers()) > 0;
-}
+});
 
 async function syncAuthGate() {
   if (!usesLocalFiles()) return;
@@ -109,11 +110,11 @@ function mapUser(row: UserRow): StoredUser {
 
 const userSelect = `SELECT id, username, password_hash, role, borrower_id FROM users`;
 
-export async function findUserById(id: string) {
+export const findUserById = cache(async (id: string) => {
   const db = await getDb();
   const rows = await db.query<UserRow>(`${userSelect} WHERE id = $1::uuid`, [id]);
   return rows[0] ? mapUser(rows[0]) : null;
-}
+});
 
 export async function findUserByUsername(username: string) {
   const db = await getDb();
@@ -133,18 +134,18 @@ export async function findViewerByBorrower(borrowerId: string) {
   return rows[0] ? mapUser(rows[0]) : null;
 }
 
-export async function adminLoginReady() {
+export const adminLoginReady = cache(async () => {
   if (process.env.APP_PASSWORD?.trim()) return true;
   return hasDbAdmin();
-}
+});
 
-export async function hasDbAdmin() {
+export const hasDbAdmin = cache(async () => {
   const db = await getDb();
   const rows = await db.query<{ id: string }>(
     `SELECT id FROM users WHERE role = 'admin' LIMIT 1`,
   );
   return Boolean(rows[0]);
-}
+});
 
 export async function listBorrowerLogins() {
   const db = await getDb();

@@ -1,20 +1,41 @@
 import Link from "next/link";
-import { connection } from "next/server";
+import {
+  ArrowDownLeft,
+  ChevronRight,
+  CircleDollarSign,
+  Percent,
+  Plus,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { BorrowerTabs } from "@/components/borrower-tabs";
 import { DuesList } from "@/components/dues-list";
+import { IconWell, Initials, SectionTitle } from "@/components/icons";
 import { MonthTable } from "@/components/month-table";
 import { DbError, NeonSetup } from "@/components/neon-setup";
 import { Notice } from "@/components/notice";
-import { primaryButton } from "@/components/ui";
+import { StatCard, ledgerStatIcons } from "@/components/stat-card";
 import { databaseMode } from "@/lib/db";
-import { firstQuery, formatDate, formatINR, paymentLabel, safeErrorMessage } from "@/lib/format";
+import {
+  firstQuery,
+  formatDate,
+  formatINR,
+  paymentLabel,
+  safeErrorMessage,
+} from "@/lib/format";
 import { getDashboard, getPersonLedger, type Dashboard } from "@/lib/ledger";
 import { buildMonthTable, nextBill, upcomingDues } from "@/lib/months";
 import { getActor } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
+function paymentIcon(kind: "interest" | "principal" | "partial") {
+  if (kind === "interest") return Percent;
+  if (kind === "partial") return ArrowDownLeft;
+  return Wallet;
+}
+
 export default async function Home({ searchParams }: PageProps<"/">) {
-  await connection();
   const actor = await getActor();
   const canEdit = actor.role === "admin";
   const params = await searchParams;
@@ -37,48 +58,50 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const dues = upcomingDues(data.loans, data.payments, data.today);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
-      <Link href="/new" className={primaryButton}>
-        Add new entry
-      </Link>
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          href="/new"
+          className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 py-2.5 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(14,107,79,0.85)] transition hover:bg-green-deep"
+        >
+          <Plus size={17} strokeWidth={2.2} aria-hidden />
+          <span className="truncate">Add entry</span>
+        </Link>
+        <Link
+          href="/interest"
+          className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-full border border-green bg-white px-3 py-2.5 text-sm font-semibold text-green transition hover:bg-green/5"
+        >
+          <Percent size={17} strokeWidth={2.2} aria-hidden />
+          <span className="truncate">Interest</span>
+        </Link>
+      </div>
       {data.people.length === 0 ? (
-        <p className="text-xs text-muted">No records yet.</p>
+        <p className="text-sm text-muted">No records yet.</p>
       ) : (
-        <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-start">
-          <section className="w-full shrink-0 rounded-2xl bg-green-deep px-2 py-2 text-white min-[640px]:w-44">
-            <p className="text-[10px] text-white/70">Interest each month</p>
-            <p className="font-serif text-lg leading-tight">{formatINR(data.monthlyInterest)}</p>
-            {bill && (
-              <p className="text-[10px] text-white/75">Next due {bill.dueText}</p>
-            )}
-            <dl className="mt-2 space-y-1 border-t border-white/15 pt-2 text-[10px]">
-              <div className="flex items-baseline justify-between gap-1">
-                <dt className="text-white/70">Taken</dt>
-                <dd className="font-semibold">{formatINR(data.givenTotal)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <dt className="text-white/70">Returned</dt>
-                <dd className="font-semibold">{formatINR(data.returnedTotal)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <dt className="min-w-0 text-white/70">Have to give</dt>
-                <dd className="font-semibold">{formatINR(data.outstanding)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-1">
-                <dt className="min-w-0 text-white/70">Interest paid</dt>
-                <dd className="font-semibold">{formatINR(data.interestAllTime)}</dd>
-              </div>
-            </dl>
-          </section>
+        <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-start">
+          <div className="w-full shrink-0 min-[640px]:w-52">
+            <StatCard
+              compact
+              eyebrow="Interest each month"
+              amount={data.monthlyInterest}
+              hint={bill ? `Next due ${bill.dueText}` : undefined}
+              stats={[
+                { label: "Taken", value: data.givenTotal, icon: ledgerStatIcons.taken },
+                { label: "Returned", value: data.returnedTotal, icon: ledgerStatIcons.returned },
+                { label: "Have to give", value: data.outstanding, icon: ledgerStatIcons.outstanding },
+                { label: "Interest paid", value: data.interestAllTime, icon: ledgerStatIcons.interest },
+              ]}
+            />
+          </div>
           <div className="min-w-0 flex-1">
             <MonthTable
               columns={months.columns}
               rows={months.rows}
               canEdit
               showDueDates={false}
+              showFilters={false}
               returnTo="/?notice=payment#months"
-              interestHref="/interest"
             />
             <DuesList items={dues} />
           </div>
@@ -86,11 +109,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       )}
 
       <section id="people">
-        <h2 className="font-serif text-sm">People</h2>
+        <SectionTitle icon={Users}>People</SectionTitle>
         {data.people.length === 0 ? (
-          <p className="mt-1 text-xs text-muted">None yet.</p>
+          <p className="mt-2 text-sm text-muted">None yet.</p>
         ) : (
-          <ul className="mt-1 divide-y divide-line rounded-xl border border-line bg-card px-3">
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
             {data.people.map((person) => {
               const personDues = upcomingDues(
                 data.loans.filter((loan) => loan.borrowerId === person.id),
@@ -98,13 +121,17 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 data.today,
               );
               return (
-                <li key={person.id} className="py-1.5">
+                <li key={person.id} className="px-3.5 py-3">
                   <Link
                     href={`/people/${person.id}`}
-                    className="flex items-baseline justify-between gap-2 text-xs"
+                    className="flex min-h-11 items-center gap-3 text-sm active:opacity-80"
                   >
-                    <span className="min-w-0 truncate font-medium">{person.name}</span>
-                    <span className="shrink-0 text-muted">{formatINR(person.monthlyInterest)}</span>
+                    <Initials name={person.name} />
+                    <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
+                    <span className="shrink-0 font-semibold text-muted">
+                      {formatINR(person.monthlyInterest)}
+                    </span>
+                    <ChevronRight size={16} className="shrink-0 text-line" aria-hidden />
                   </Link>
                   {personDues.length > 0 && (
                     <DuesList
@@ -113,6 +140,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       showName={false}
                       step={5}
                       compact
+                      startOpen={false}
                     />
                   )}
                 </li>
@@ -123,28 +151,35 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       </section>
 
       <section id="payments">
-        <h2 className="font-serif text-sm">Payments</h2>
+        <SectionTitle icon={CircleDollarSign}>Payments</SectionTitle>
         {data.payments.length === 0 ? (
-          <p className="mt-1 text-xs text-muted">None yet.</p>
+          <p className="mt-2 text-sm text-muted">None yet.</p>
         ) : (
-          <ul className="mt-1 divide-y divide-line rounded-xl border border-line bg-card px-3">
-            {data.payments.map((payment) => (
-              <li key={payment.id}>
-                <Link
-                  href={`/records/${payment.loanId}`}
-                  className="flex items-baseline justify-between gap-2 py-1.5 text-xs"
-                >
-                  <span className="min-w-0 truncate">
-                    {payment.borrowerName}
-                    <span className="text-muted">
-                      {" "}
-                      · {paymentLabel(payment.kind)} · {formatDate(payment.paidOn)}
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
+            {data.payments.map((payment) => {
+              const Icon = paymentIcon(payment.kind);
+              return (
+                <li key={payment.id}>
+                  <Link
+                    href={`/records/${payment.loanId}`}
+                    className="flex min-h-12 items-center gap-3 px-3.5 py-3 text-sm active:bg-paper/70"
+                  >
+                    <IconWell
+                      icon={Icon}
+                      tone={payment.kind === "interest" ? "copper" : "soft"}
+                      size="sm"
+                    />
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="font-medium">{payment.borrowerName}</span>
+                      <span className="block text-xs text-muted">
+                        {paymentLabel(payment.kind)} · {formatDate(payment.paidOn)}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 font-medium">{formatINR(payment.amount)}</span>
-                </Link>
-              </li>
-            ))}
+                    <span className="shrink-0 font-semibold">{formatINR(payment.amount)}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -162,7 +197,7 @@ async function BorrowerHome({
   error?: string;
 }) {
   if (!borrowerId) {
-    return <p className="text-xs text-muted">No records.</p>;
+    return <p className="text-sm text-muted">No records.</p>;
   }
 
   let ledger: Awaited<ReturnType<typeof getPersonLedger>>;
@@ -172,45 +207,38 @@ async function BorrowerHome({
     return <DbError message={safeErrorMessage(err)} />;
   }
   if (!ledger?.summary) {
-    return <p className="text-xs text-muted">No records.</p>;
+    return <p className="text-sm text-muted">No records.</p>;
   }
 
   const { borrower, summary, loans, payments, today } = ledger;
-  const months = buildMonthTable(loans, payments, today, "loan");
+  const months = buildMonthTable(loans, payments, today, "loan", {
+    showBorrowerRate: false,
+  });
   const bill = nextBill(months.rows);
   const dues = upcomingDues(loans, payments, today);
 
   return (
-    <div className="space-y-3">
-      <h1 className="font-serif text-xl tracking-tight">{borrower.name}</h1>
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <Initials name={borrower.name} className="h-11 w-11 text-sm" />
+        <h1 className="font-serif text-2xl tracking-tight">{borrower.name}</h1>
+      </div>
       <Notice notice={notice} error={error} />
-      <section className="rounded-2xl bg-green-deep px-3 py-3 text-white">
-        <p className="text-xs text-white/70">You have to pay</p>
-        <p className="font-serif text-2xl tracking-tight">{formatINR(bill?.amount ?? 0)}</p>
-        {bill ? (
-          <p className="mt-1 text-[10px] text-white/75">Due {bill.dueText}</p>
-        ) : (
-          <p className="mt-1 text-[10px] text-white/75">Nothing is due right now.</p>
-        )}
-        <dl className="mt-3 grid grid-cols-4 gap-2 border-t border-white/15 pt-3">
-          <div>
-            <dt className="text-[10px] text-white/70">Taken</dt>
-            <dd className="text-sm font-semibold">{formatINR(summary.given)}</dd>
-          </div>
-          <div>
-            <dt className="text-[10px] text-white/70">Returned</dt>
-            <dd className="text-sm font-semibold">{formatINR(summary.returned)}</dd>
-          </div>
-          <div>
-            <dt className="text-[10px] text-white/70">Have to give</dt>
-            <dd className="text-sm font-semibold">{formatINR(summary.outstanding)}</dd>
-          </div>
-          <div>
-            <dt className="text-[10px] text-white/70">Interest paid</dt>
-            <dd className="text-sm font-semibold">{formatINR(summary.interestCollected)}</dd>
-          </div>
-        </dl>
-      </section>
+      <StatCard
+        eyebrow="You have to pay"
+        amount={bill?.amount ?? 0}
+        hint={bill ? `Due ${bill.dueText}` : "Nothing is due right now."}
+        stats={[
+          { label: "Taken", value: summary.given, icon: ledgerStatIcons.taken },
+          { label: "Returned", value: summary.returned, icon: ledgerStatIcons.returned },
+          { label: "Have to give", value: summary.outstanding, icon: ledgerStatIcons.outstanding },
+          {
+            label: "Interest out",
+            value: summary.interestCollected,
+            icon: ledgerStatIcons.interest,
+          },
+        ]}
+      />
 
       <MonthTable
         columns={months.columns}
@@ -219,10 +247,18 @@ async function BorrowerHome({
         canEdit={false}
         showDueDates
         returnTo="/?notice=payment#months"
-        interestHref="/interest"
       />
 
-      <DuesList items={dues} startOpen showName={false} />
+      <BorrowerTabs
+        dues={dues}
+        payments={payments.map((payment) => ({
+          id: payment.id,
+          loanId: payment.loanId,
+          kind: payment.kind,
+          amount: payment.amount,
+          paidOn: payment.paidOn,
+        }))}
+      />
     </div>
   );
 }

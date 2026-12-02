@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock3 } from "lucide-react";
+import { IconWell } from "@/components/icons";
 import { formatDate, formatINR } from "@/lib/format";
 import type { DueLine } from "@/lib/months";
 
@@ -9,7 +11,7 @@ const STEP = 10;
 
 export function DuesList({
   items,
-  startOpen = false,
+  startOpen = true,
   title = "Dues",
   showName = true,
   step = STEP,
@@ -22,68 +24,120 @@ export function DuesList({
   step?: number;
   compact?: boolean;
 }) {
+  const [open, setOpen] = useState(startOpen);
   const [count, setCount] = useState(step);
   const shown = items.slice(0, count);
   const hasMore = count < items.length;
-  const pad = compact ? "px-0" : "px-3";
 
-  const list = (
-    <>
-      <ul className={`divide-y divide-line ${pad}`}>
-        {items.length === 0 ? (
-          <li className="py-1.5 text-xs text-muted">None</li>
-        ) : (
-          shown.map((item) => (
-            <li key={`${item.href}-${item.dueOn}-${item.amount}`}>
-              <Link
-                href={item.href}
-                className={
-                  showName
-                    ? "grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-2 py-1 text-xs"
-                    : "flex items-baseline justify-between gap-2 py-1 text-xs"
-                }
-              >
-                {showName && <span className="truncate font-medium">{item.name}</span>}
-                <span>{formatINR(item.amount)}</span>
-                <span className="text-muted">{formatDate(item.dueOn)}</span>
-              </Link>
-            </li>
-          ))
-        )}
-      </ul>
-      {hasMore && (
+  function collapse() {
+    setOpen(false);
+    setCount(step);
+  }
+
+  const rows = (
+    <ul className="divide-y divide-line">
+      {items.length === 0 ? (
+        <li className="px-4 py-3.5 text-sm text-muted">None</li>
+      ) : (
+        shown.map((item) => (
+          <li key={`${item.href}-${item.dueOn}-${item.amount}-${item.name}`}>
+            <Link
+              href={item.href}
+              className={
+                showName
+                  ? "grid min-h-12 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-sm active:bg-paper/70"
+                  : "flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-sm active:bg-paper/70"
+              }
+            >
+              {showName && (
+                <span className="min-w-0 truncate font-medium">{item.name}</span>
+              )}
+              <span className="font-semibold">{formatINR(item.amount)}</span>
+              <span className="shrink-0 text-muted">{formatDate(item.dueOn)}</span>
+            </Link>
+          </li>
+        ))
+      )}
+    </ul>
+  );
+
+  const footer = open && items.length > 0 && (
+    <div
+      className={`grid min-h-11 grid-cols-2 border-t border-line ${compact ? "" : ""}`}
+    >
+      {hasMore ? (
         <button
           type="button"
           onClick={() => setCount((value) => value + step)}
-          className={`w-full py-1 text-xs font-semibold text-green ${compact ? "" : "border-t border-line px-3"}`}
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-green"
         >
           More
+          <ChevronDown size={16} aria-hidden />
         </button>
+      ) : (
+        <span className="min-h-11" />
       )}
-    </>
+      <button
+        type="button"
+        onClick={collapse}
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 border-l border-line text-sm font-semibold text-green"
+      >
+        <ChevronsDownUp size={16} aria-hidden />
+        Collapse
+      </button>
+    </div>
   );
 
-  if (startOpen) {
+  if (compact) {
     return (
-      <section className={compact ? "mt-1" : "mt-2 rounded-xl border border-line bg-card"}>
-        {!compact && <h2 className="px-3 py-2 text-xs font-semibold">{title}</h2>}
-        {list}
-      </section>
+      <div className="mt-2">
+        {!open ? (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+          >
+            {title}
+            <ChevronsUpDown size={14} aria-hidden />
+          </button>
+        ) : (
+          <>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-green">{title}</span>
+            </div>
+            {rows}
+            {footer}
+          </>
+        )}
+      </div>
     );
   }
 
   return (
-    <details className={compact ? "mt-1" : "mt-2 rounded-xl border border-line bg-card"}>
-      <summary
-        className={
-          compact
-            ? "!min-h-7 cursor-pointer text-[11px] font-semibold text-green"
-            : "!min-h-8 cursor-pointer px-3 text-xs font-semibold"
-        }
-      >
-        {title}
-      </summary>
-      <div className={compact ? "" : "border-t border-line"}>{list}</div>
-    </details>
+    <section className="mt-3 overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
+      <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
+          <IconWell icon={Clock3} tone="soft" size="sm" />
+          {title}
+        </h2>
+        {!open && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-expanded={false}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-green hover:bg-green/10"
+          >
+            <ChevronsUpDown size={16} aria-hidden />
+            Expand
+          </button>
+        )}
+      </div>
+      {open && (
+        <>
+          {rows}
+          {footer}
+        </>
+      )}
+    </section>
   );
 }

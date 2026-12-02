@@ -1,10 +1,11 @@
-import { connection } from "next/server";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { GiveMoneyForm } from "@/components/give-money-form";
 import { DbError, NeonSetup } from "@/components/neon-setup";
 import { databaseMode } from "@/lib/db";
-import { firstQuery, safeErrorMessage } from "@/lib/format";
-import { getBorrower, getDashboard } from "@/lib/ledger";
+import { firstQuery, safeErrorMessage, todayISO } from "@/lib/format";
+import { getBorrower, listPeopleOptions } from "@/lib/ledger";
 import { isUuid } from "@/lib/parse";
 import { getActor } from "@/lib/session";
 
@@ -15,23 +16,33 @@ export default async function NewEntryPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await connection();
   const actor = await getActor();
   if (actor.role !== "admin") redirect("/");
   if (databaseMode() === "unconfigured") return <NeonSetup />;
 
   const personId = firstQuery((await searchParams).person);
   try {
-    const data = await getDashboard();
-    const people = [...data.people].sort((a, b) => a.name.localeCompare(b.name));
-    const locked =
-      personId && isUuid(personId) ? await getBorrower(personId) : null;
+    const [people, locked] = await Promise.all([
+      listPeopleOptions(),
+      personId && isUuid(personId) ? getBorrower(personId) : Promise.resolve(null),
+    ]);
+    const sorted = [...people].sort((a, b) => a.name.localeCompare(b.name));
+    const back = locked ? `/people/${locked.id}` : "/";
     return (
-      <GiveMoneyForm
-        people={people}
-        today={data.today}
-        locked={locked ? { id: locked.id, name: locked.name } : undefined}
-      />
+      <div className="space-y-4">
+        <Link
+          href={back}
+          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+        >
+          <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
+          {locked ? locked.name : "Home"}
+        </Link>
+        <GiveMoneyForm
+          people={sorted}
+          today={todayISO()}
+          locked={locked ? { id: locked.id, name: locked.name } : undefined}
+        />
+      </div>
     );
   } catch (error) {
     return <DbError message={safeErrorMessage(error)} />;

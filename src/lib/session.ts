@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -17,7 +18,7 @@ export type Actor = {
   borrowerId: string | null;
 };
 
-export async function getSession(): Promise<Actor | null> {
+export const getSession = cache(async (): Promise<Actor | null> => {
   const jar = await cookies();
   const token = jar.get(AUTH_COOKIE)?.value;
   if (!token) return null;
@@ -40,16 +41,16 @@ export async function getSession(): Promise<Actor | null> {
   } catch {
     return null;
   }
-}
+});
 
-export async function getActor(): Promise<Actor> {
+export const getActor = cache(async (): Promise<Actor> => {
   const session = await getSession();
   if (session) return session;
   if (!(await authRequired())) {
     return { id: "local-admin", username: adminUsername(), role: "admin", borrowerId: null };
   }
   redirect("/login");
-}
+});
 
 export async function setSessionCookie(actor: {
   id: string;

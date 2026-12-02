@@ -29,6 +29,42 @@ export function parseRate(value: FormDataEntryValue | null) {
   return Math.round(rate * 1000) / 1000;
 }
 
+/** Empty means 0 (optional rate fields). */
+export function parseOptionalRate(value: FormDataEntryValue | null) {
+  if (typeof value !== "string") return 0;
+  if (!value.trim()) return 0;
+  return parseRate(value);
+}
+
+export function parsePlacement(formData: FormData): {
+  placement: "self" | "other" | null;
+  placementName: string | null;
+  error?: string;
+} {
+  const raw = String(formData.get("placement") || "").trim();
+  if (!raw) return { placement: null, placementName: null };
+  if (raw === "self") return { placement: "self", placementName: null };
+  if (raw === "other") {
+    const name = cleanName(formData.get("placementName"));
+    if (!name) {
+      return {
+        placement: "other",
+        placementName: null,
+        error: "Enter who they gave it to.",
+      };
+    }
+    if (name.length > 80) {
+      return {
+        placement: "other",
+        placementName: null,
+        error: "That name is too long.",
+      };
+    }
+    return { placement: "other", placementName: name };
+  }
+  return { placement: null, placementName: null, error: "Choose self or someone else." };
+}
+
 export function parseDate(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return null;

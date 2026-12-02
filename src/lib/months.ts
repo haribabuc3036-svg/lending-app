@@ -67,6 +67,7 @@ type MonthLoan = {
   borrowerName: string;
   principal: number;
   monthlyRate: number;
+  borrowerRate: number;
   givenOn: string;
   principalPaid: number;
   outstanding: number;
@@ -77,7 +78,7 @@ type MonthPayment = {
   id: string;
   loanId: string;
   borrowerId: string;
-  kind: "interest" | "principal";
+  kind: "interest" | "principal" | "partial";
   amount: number;
   paidOn: string;
 };
@@ -137,10 +138,14 @@ function monthOffset(from: string, to: string) {
   return (toYear - fromYear) * 12 + (toMonth - fromMonth);
 }
 
+function isPrincipalKind(kind: MonthPayment["kind"]) {
+  return kind === "principal" || kind === "partial";
+}
+
 function principalBeforeDate(payments: MonthPayment[], date: string) {
   return rupees(
     payments
-      .filter((payment) => payment.kind === "principal" && payment.paidOn < date)
+      .filter((payment) => isPrincipalKind(payment.kind) && payment.paidOn < date)
       .reduce((sum, payment) => sum + payment.amount, 0),
   );
 }
@@ -228,12 +233,24 @@ export function sumMonthCells(rows: MonthRow[]): MonthCell[] {
   );
 }
 
+function paymentsByLoan(payments: MonthPayment[]) {
+  const map = new Map<string, MonthPayment[]>();
+  for (const payment of payments) {
+    const list = map.get(payment.loanId);
+    if (list) list.push(payment);
+    else map.set(payment.loanId, [payment]);
+  }
+  return map;
+}
+
 export function buildMonthTable(
   loans: MonthLoan[],
   payments: MonthPayment[],
   today: string,
   mode: "person" | "loan",
+  options?: { showBorrowerRate?: boolean },
 ): { columns: MonthColumn[]; rows: MonthRow[] } {
+  const showBorrowerRate = options?.showBorrowerRate !== false;
   if (loans.length === 0) return { columns: [], rows: [] };
 
   const current = monthKey(today);
@@ -244,21 +261,29 @@ export function buildMonthTable(
   const horizon = shiftMonth(current < earliest ? earliest : current, 2);
   const keys = monthsThrough(earliest, horizon);
   const columns = keys.map((key) => columnFor(key, current));
+  const byLoan = paymentsByLoan(payments);
 
   if (mode === "loan") {
     const rows = loans.map((loan) => {
-      const loanPayments = payments.filter((payment) => payment.loanId === loan.id);
+      const loanPayments = byLoan.get(loan.id) ?? [];
       return {
         key: loan.id,
         personId: loan.borrowerId,
         loanId: loan.id,
         title: formatDate(loan.givenOn),
-        detail: `${formatINR(loan.principal)} · ${formatRate(loan.monthlyRate)}`,
+        detail: `${formatINR(loan.principal)} · ${formatRate(loan.monthlyRate)}${
+          showBorrowerRate && loan.borrowerRate > 0
+            ? ` · they ${formatRate(loan.borrowerRate)}`
+            : ""
+        }`,
         href: `#loan-${loan.id}`,
         principal: loan.principal,
         principalPaid: loan.principalPaid,
         outstanding: loan.outstanding,
-        rateText: formatRate(loan.monthlyRate),
+        rateText:
+          showBorrowerRate && loan.borrowerRate > 0
+            ? `${formatRate(loan.monthlyRate)} · they ${formatRate(loan.borrowerRate)}`
+            : formatRate(loan.monthlyRate),
         cells: keys.map((month) => {
           const interest = interestInMonth(loanPayments, month);
           const href = interest[0] ? `#payment-${interest[0].id}` : `#loan-${loan.id}`;
@@ -278,16 +303,13 @@ export function buildMonthTable(
 
   const rows = [...people.entries()].map(([personId, personLoans]) => {
     const name = personLoans[0]?.borrowerName ?? "Person";
+    const personPaymentLists = personLoans.map((loan) => byLoan.get(loan.id) ?? []);
     const cells = keys.map((month) => {
-      const monthCells = personLoans.map((loan) => {
-        const loanPayments = payments.filter((payment) => payment.loanId === loan.id);
-        return loanCell(loan, loanPayments, month, current, "");
-      });
-      const interest = personLoans.flatMap((loan) =>
-        interestInMonth(
-          payments.filter((payment) => payment.loanId === loan.id),
-          month,
-        ),
+      const monthCells = personLoans.map((loan, index) =>
+        loanCell(loan, personPaymentLists[index], month, current, ""),
+      );
+      const interest = personPaymentLists.flatMap((loanPayments) =>
+        interestInMonth(loanPayments, month),
       );
       const href =
         interest.length === 1

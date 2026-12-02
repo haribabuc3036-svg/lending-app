@@ -1,9 +1,9 @@
+import { cache } from "react";
 import { getDb } from "@/lib/db";
 import {
   asDate,
   asRate,
   isOpen,
-  monthRange,
   monthlyInterest,
   rupees,
   todayISO,
@@ -24,20 +24,27 @@ export type Loan = {
   borrowerPhone: string | null;
   principal: number;
   monthlyRate: number;
+  borrowerRate: number;
+  placement: "self" | "other" | null;
+  placementName: string | null;
   givenOn: string;
   notes: string | null;
+  borrowerNotes: string | null;
   principalPaid: number;
   interestPaid: number;
   outstanding: number;
   monthlyInterest: number;
+  borrowerMonthlyInterest: number;
 };
+
+export type PaymentKind = "interest" | "principal" | "partial";
 
 export type Payment = {
   id: string;
   loanId: string;
   borrowerId: string;
   borrowerName: string;
-  kind: "interest" | "principal";
+  kind: PaymentKind;
   amount: number;
   paidOn: string;
   notes: string | null;
@@ -81,8 +88,12 @@ type LoanRow = {
   borrower_phone: string | null;
   principal: unknown;
   monthly_rate: unknown;
+  borrower_rate: unknown;
+  placement: string | null;
+  placement_name: string | null;
   given_on: unknown;
   notes: string | null;
+  borrower_notes: string | null;
   principal_paid: unknown;
   interest_paid: unknown;
 };
@@ -95,8 +106,12 @@ const loanSelect = `
     b.phone AS borrower_phone,
     l.principal::float8 AS principal,
     l.monthly_rate::float8 AS monthly_rate,
+    COALESCE(l.borrower_rate, 0)::float8 AS borrower_rate,
+    l.placement,
+    l.placement_name,
     l.given_on::text AS given_on,
     l.notes,
+    l.borrower_notes,
     COALESCE(pp.paid, 0)::float8 AS principal_paid,
     COALESCE(ip.paid, 0)::float8 AS interest_paid
   FROM loans l
@@ -104,7 +119,7 @@ const loanSelect = `
   LEFT JOIN (
     SELECT loan_id, SUM(amount) AS paid
     FROM payments
-    WHERE kind = 'principal'
+    WHERE kind IN ('principal', 'partial')
     GROUP BY loan_id
   ) pp ON pp.loan_id = l.id
   LEFT JOIN (
@@ -120,6 +135,10 @@ function mapLoan(row: LoanRow): Loan {
   const principalPaid = rupees(row.principal_paid);
   const outstanding = Math.max(0, rupees(principal - principalPaid));
   const monthlyRate = asRate(row.monthly_rate);
+  const borrowerRate = asRate(row.borrower_rate);
+  const open = isOpen(outstanding);
+  const placement =
+    row.placement === "self" || row.placement === "other" ? row.placement : null;
   return {
     id: row.id,
     borrowerId: row.borrower_id,
@@ -127,14 +146,17 @@ function mapLoan(row: LoanRow): Loan {
     borrowerPhone: row.borrower_phone,
     principal,
     monthlyRate,
+    borrowerRate,
+    placement,
+    placementName: row.placement_name,
     givenOn: asDate(row.given_on),
     notes: row.notes,
+    borrowerNotes: row.borrower_notes,
     principalPaid,
     interestPaid: rupees(row.interest_paid),
     outstanding,
-    monthlyInterest: isOpen(outstanding)
-      ? monthlyInterest(outstanding, monthlyRate)
-      : 0,
+    monthlyInterest: open ? monthlyInterest(outstanding, monthlyRate) : 0,
+    borrowerMonthlyInterest: open ? monthlyInterest(outstanding, borrowerRate) : 0,
   };
 }
 
@@ -222,7 +244,7 @@ async function listLoans(filter?: { borrowerId?: string; loanId?: string }) {
   return rows.map(mapLoan);
 }
 
-export async function getBorrower(id: string) {
+export const getBorrower = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const db = await getDb();
   const rows = await db.query<Borrower>(
@@ -230,7 +252,7 @@ export async function getBorrower(id: string) {
     [id],
   );
   return rows[0] ?? null;
-}
+});
 
 export async function findBorrowerByName(name: string) {
   const db = await getDb();
@@ -244,11 +266,11 @@ export async function findBorrowerByName(name: string) {
   return rows[0] ?? null;
 }
 
-export async function getLoan(id: string) {
+export const getLoan = cache(async (id: string) => {
   if (!isUuid(id)) return null;
   const loans = await listLoans({ loanId: id });
   return loans[0] ?? null;
-}
+});
 
 export async function getPaymentContext(id: string) {
   if (!isUuid(id)) return null;
@@ -264,14 +286,19 @@ export async function getPaymentContext(id: string) {
   return row ? { borrowerId: row.borrower_id } : null;
 }
 
-async function listPayments(filter?: { borrowerId?: string }) {
+async function listPayments(filter?: { borrowerId?: string; loanId?: string }) {
   const db = await getDb();
+  const clauses: string[] = [];
   const params: unknown[] = [];
-  let where = "";
   if (filter?.borrowerId) {
     params.push(filter.borrowerId);
-    where = `WHERE b.id = $1::uuid`;
+    clauses.push(`b.id = $${params.length}::uuid`);
   }
+  if (filter?.loanId) {
+    params.push(filter.loanId);
+    clauses.push(`p.loan_id = $${params.length}::uuid`);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const rows = await db.query<{
     id: string;
     loan_id: string;
@@ -316,49 +343,24 @@ function mapPayment(row: {
     loanId: row.loan_id,
     borrowerId: row.borrower_id,
     borrowerName: row.borrower_name,
-    kind: row.kind === "principal" ? "principal" : "interest",
+    kind:
+      row.kind === "principal"
+        ? "principal"
+        : row.kind === "partial"
+          ? "partial"
+          : "interest",
     amount: rupees(row.amount),
     paidOn: asDate(row.paid_on),
     notes: row.notes,
   };
 }
 
-export async function getDashboard(borrowerId?: string): Promise<Dashboard> {
-  const db = await getDb();
+export const getDashboard = cache(async (borrowerId?: string): Promise<Dashboard> => {
   const today = todayISO();
-  const month = monthRange(today);
-  const totalsParams: unknown[] = [month.start, month.end];
-  let totalsSql = `
-    SELECT
-      COALESCE(SUM(amount) FILTER (
-        WHERE kind = 'interest' AND paid_on >= $1::date AND paid_on < $2::date
-      ), 0)::float8 AS interest_month,
-      COALESCE(SUM(amount) FILTER (
-        WHERE kind = 'principal' AND paid_on >= $1::date AND paid_on < $2::date
-      ), 0)::float8 AS principal_month
-    FROM payments`;
-  if (borrowerId) {
-    totalsParams.push(borrowerId);
-    totalsSql = `
-      SELECT
-        COALESCE(SUM(p.amount) FILTER (
-          WHERE p.kind = 'interest' AND p.paid_on >= $1::date AND p.paid_on < $2::date
-        ), 0)::float8 AS interest_month,
-        COALESCE(SUM(p.amount) FILTER (
-          WHERE p.kind = 'principal' AND p.paid_on >= $1::date AND p.paid_on < $2::date
-        ), 0)::float8 AS principal_month
-      FROM payments p
-      JOIN loans l ON l.id = p.loan_id
-      WHERE l.borrower_id = $3::uuid`;
-  }
-  const [borrowers, loans, payments, totals] = await Promise.all([
+  const [borrowers, loans, payments] = await Promise.all([
     listBorrowers(borrowerId),
     listLoans(borrowerId ? { borrowerId } : undefined),
     listPayments(borrowerId ? { borrowerId } : undefined),
-    db.query<{
-      interest_month: unknown;
-      principal_month: unknown;
-    }>(totalsSql, totalsParams),
   ]);
 
   const people = summarize(borrowers, loans);
@@ -366,15 +368,15 @@ export async function getDashboard(borrowerId?: string): Promise<Dashboard> {
 
   return {
     today,
-    monthLabel: month.label,
+    monthLabel: today.slice(0, 7),
     outstanding: rupees(loans.reduce((sum, loan) => sum + loan.outstanding, 0)),
     monthlyInterest: rupees(
       openLoans.reduce((sum, loan) => sum + loan.monthlyInterest, 0),
     ),
     givenTotal: rupees(loans.reduce((sum, loan) => sum + loan.principal, 0)),
     returnedTotal: rupees(loans.reduce((sum, loan) => sum + loan.principalPaid, 0)),
-    interestThisMonth: rupees(totals[0]?.interest_month),
-    principalThisMonth: rupees(totals[0]?.principal_month),
+    interestThisMonth: 0,
+    principalThisMonth: 0,
     interestAllTime: rupees(loans.reduce((sum, loan) => sum + loan.interestPaid, 0)),
     openCount: openLoans.length,
     people,
@@ -382,16 +384,25 @@ export async function getDashboard(borrowerId?: string): Promise<Dashboard> {
     payments,
     recent: payments.slice(0, 8),
   };
-}
+});
 
-export async function getPersonLedger(id: string) {
+export const listPeopleOptions = cache(async () => {
+  const people = await listBorrowers();
+  return people.map((person) => ({
+    id: person.id,
+    name: person.name,
+    phone: person.phone,
+  }));
+});
+
+export const getPersonLedger = cache(async (id: string) => {
   if (!isUuid(id)) return null;
-  const borrower = await getBorrower(id);
-  if (!borrower) return null;
-  const [loans, payments] = await Promise.all([
+  const [borrower, loans, payments] = await Promise.all([
+    getBorrower(id),
     listLoans({ borrowerId: id }),
     listPayments({ borrowerId: id }),
   ]);
+  if (!borrower) return null;
   const [summary] = summarize([borrower], loans);
   const ordered = [...loans].sort((a, b) => {
     const aOpen = isOpen(a.outstanding) ? 0 : 1;
@@ -400,7 +411,17 @@ export async function getPersonLedger(id: string) {
     return b.givenOn.localeCompare(a.givenOn);
   });
   return { borrower, summary, loans: ordered, payments, today: todayISO() };
-}
+});
+
+export const getLoanRecord = cache(async (id: string) => {
+  if (!isUuid(id)) return null;
+  const [loan, payments] = await Promise.all([
+    getLoan(id),
+    listPayments({ loanId: id }),
+  ]);
+  if (!loan) return null;
+  return { loan, payments, today: todayISO() };
+});
 
 export async function insertBorrower(input: {
   name: string;
@@ -420,19 +441,25 @@ export async function insertLoan(input: {
   borrowerId: string;
   principal: number;
   monthlyRate: number;
+  borrowerRate: number;
+  placement: "self" | "other" | null;
+  placementName: string | null;
   givenOn: string;
   notes: string | null;
 }) {
   const db = await getDb();
   const id = crypto.randomUUID();
   await db.query(
-    `INSERT INTO loans (id, borrower_id, principal, monthly_rate, given_on, notes)
-     VALUES ($1::uuid, $2::uuid, $3, $4, $5::date, $6)`,
+    `INSERT INTO loans (id, borrower_id, principal, monthly_rate, borrower_rate, placement, placement_name, given_on, notes)
+     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8::date, $9)`,
     [
       id,
       input.borrowerId,
       input.principal,
       input.monthlyRate,
+      input.borrowerRate,
+      input.placement,
+      input.placementName,
       input.givenOn,
       input.notes,
     ],
@@ -442,7 +469,7 @@ export async function insertLoan(input: {
 
 export async function insertPayment(input: {
   loanId: string;
-  kind: "interest" | "principal";
+  kind: PaymentKind;
   amount: number;
   paidOn: string;
   notes: string | null;
@@ -474,15 +501,69 @@ export async function saveLoan(input: {
   id: string;
   principal: number;
   monthlyRate: number;
+  borrowerRate: number;
+  placement: "self" | "other" | null;
+  placementName: string | null;
   givenOn: string;
   notes: string | null;
 }) {
   const db = await getDb();
   await db.query(
     `UPDATE loans
-     SET principal = $2, monthly_rate = $3, given_on = $4::date, notes = $5
+     SET principal = $2, monthly_rate = $3, borrower_rate = $4, placement = $5,
+         placement_name = $6, given_on = $7::date, notes = $8
      WHERE id = $1::uuid`,
-    [input.id, input.principal, input.monthlyRate, input.givenOn, input.notes],
+    [
+      input.id,
+      input.principal,
+      input.monthlyRate,
+      input.borrowerRate,
+      input.placement,
+      input.placementName,
+      input.givenOn,
+      input.notes,
+    ],
+  );
+}
+
+export async function saveLoanNotes(input: { id: string; notes: string | null }) {
+  const db = await getDb();
+  await db.query(`UPDATE loans SET notes = $2 WHERE id = $1::uuid`, [
+    input.id,
+    input.notes,
+  ]);
+}
+
+export async function saveLoanBorrowerNotes(input: {
+  id: string;
+  notes: string | null;
+}) {
+  const db = await getDb();
+  await db.query(`UPDATE loans SET borrower_notes = $2 WHERE id = $1::uuid`, [
+    input.id,
+    input.notes,
+  ]);
+}
+
+export async function saveLoanPlacement(input: {
+  id: string;
+  placement: "self" | "other" | null;
+  placementName: string | null;
+  borrowerRate?: number;
+}) {
+  const db = await getDb();
+  if (input.borrowerRate == null) {
+    await db.query(
+      `UPDATE loans SET placement = $2, placement_name = $3 WHERE id = $1::uuid`,
+      [input.id, input.placement, input.placementName],
+    );
+    return;
+  }
+  await db.query(
+    `UPDATE loans
+     SET placement = $2, placement_name = $3, borrower_rate = $4
+     WHERE id = $1::uuid`,
+    [input.id, input.placement, input.placementName, input.borrowerRate],
   );
 }
 

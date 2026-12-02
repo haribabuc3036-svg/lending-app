@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useActionState } from "react";
+import { PlusCircle } from "lucide-react";
 import { giveMoney, type ActionState } from "@/app/actions";
+import { IconWell } from "@/components/icons";
+import { PendingLabel } from "@/components/spinner";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
 
 type PersonOption = { id: string; name: string; phone: string | null };
@@ -22,6 +25,9 @@ export function GiveMoneyForm({
   const [choice, setChoice] = useState(people.length === 0 ? "new" : "");
   const [principal, setPrincipal] = useState("");
   const [rate, setRate] = useState("");
+  const [borrowerRate, setBorrowerRate] = useState("");
+  const [placement, setPlacement] = useState("");
+  const [placementName, setPlacementName] = useState("");
   const [givenOn, setGivenOn] = useState(today);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -30,11 +36,17 @@ export function GiveMoneyForm({
   const showNewPerson = !locked && (people.length === 0 || choice === "new");
 
   return (
-    <section id="give" className="scroll-mt-24 rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-5">
-      <h2 className="break-words font-serif text-lg tracking-tight">
-        {locked ? locked.name : "Add new entry"}
-      </h2>
-      <form action={action} className="mt-5 space-y-4" autoComplete="off">
+    <section
+      id="give"
+      className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]"
+    >
+      <div className="flex items-center gap-2.5 border-b border-line px-4 py-3.5">
+        <IconWell icon={PlusCircle} tone="soft" size="sm" />
+        <h2 className="break-words font-serif text-lg tracking-tight">
+          {locked ? locked.name : "Add new entry"}
+        </h2>
+      </div>
+      <form action={action} className="space-y-4 px-4 py-4 sm:px-5" autoComplete="off">
         {locked ? (
           <input type="hidden" name="borrowerId" value={locked.id} />
         ) : people.length === 0 ? (
@@ -121,6 +133,64 @@ export function GiveMoneyForm({
           />
         </label>
         <label className={labelClass}>
+          Their interest each month (%)
+          <span className="font-normal text-muted"> optional</span>
+          <input
+            name="borrowerRate"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            max="100"
+            step="0.001"
+            value={borrowerRate}
+            onChange={(event) => setBorrowerRate(event.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <fieldset>
+          <legend className={labelClass}>They used it for</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            {(
+              [
+                ["self", "Self"],
+                ["other", "Someone else"],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className={`flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-sm font-semibold ${
+                  placement === value
+                    ? "border-green bg-green text-white"
+                    : "border-line bg-white text-ink"
+                }`}
+              >
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="placement"
+                  value={value}
+                  checked={placement === value}
+                  onChange={() => setPlacement(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {placement === "other" && (
+          <label className={labelClass}>
+            Name
+            <input
+              name="placementName"
+              required
+              maxLength={80}
+              value={placementName}
+              onChange={(event) => setPlacementName(event.target.value)}
+              className={inputClass}
+            />
+          </label>
+        )}
+        <label className={labelClass}>
           Date
           <input
             name="givenOn"
@@ -150,8 +220,8 @@ export function GiveMoneyForm({
             {state.error}
           </p>
         )}
-        <button className={primaryButton} disabled={pending}>
-          {pending ? "Saving…" : "Save this amount"}
+        <button className={primaryButton} disabled={pending} aria-busy={pending}>
+          {pending ? <PendingLabel>Saving…</PendingLabel> : "Save this amount"}
         </button>
       </form>
     </section>

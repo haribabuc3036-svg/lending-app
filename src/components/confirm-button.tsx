@@ -1,6 +1,22 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+import { PendingLabel } from "@/components/spinner";
+
+function DeleteSubmit() {
+  const pending = useFormStatus().pending;
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      className="inline-flex min-h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-danger px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+    >
+      {pending ? <PendingLabel>Deleting…</PendingLabel> : "Delete"}
+    </button>
+  );
+}
 
 export function ConfirmButton({
   action,
@@ -12,7 +28,7 @@ export function ConfirmButton({
   action: (formData: FormData) => void | Promise<void>;
   fields: Record<string, string>;
   message: string;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -51,12 +67,7 @@ export function ConfirmButton({
             >
               Keep it
             </button>
-            <button
-              type="submit"
-              className="inline-flex min-h-12 w-full touch-manipulation items-center justify-center rounded-full bg-danger px-4 py-3 text-sm font-semibold text-white"
-            >
-              Delete
-            </button>
+            <DeleteSubmit />
           </div>
         </form>
       </dialog>

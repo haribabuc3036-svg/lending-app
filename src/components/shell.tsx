@@ -1,20 +1,20 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { headers } from "next/headers";
+import { Home, KeyRound, LogOut, Wallet } from "lucide-react";
 import { logout } from "@/app/actions";
 import { databaseMode } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { authRequired } from "@/lib/users";
 
 export async function Shell({ children }: { children: React.ReactNode }) {
-  await connection();
   const mode = databaseMode();
   let actor: Awaited<ReturnType<typeof getSession>> = null;
   let required = false;
   if (mode !== "unconfigured") {
     try {
-      required = await authRequired();
-      actor = await getSession();
+      const [needed, session] = await Promise.all([authRequired(), getSession()]);
+      required = needed;
+      actor = session;
     } catch {
       actor = null;
     }
@@ -31,35 +31,45 @@ export async function Shell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-line bg-paper pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1.5 sm:px-4">
-          <Link href="/" className="flex min-h-9 min-w-0 items-center gap-1">
-            <span className="font-serif text-base leading-none tracking-tight">Finance</span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-copper">
-              Management
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
+          <Link href="/" className="flex min-h-10 min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-green text-white shadow-[0_8px_18px_-10px_rgba(14,107,79,0.9)]">
+              <Wallet size={18} strokeWidth={2.2} aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-serif text-lg leading-none tracking-tight">Finance</span>
+              <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-copper">
+                Management
+              </span>
             </span>
           </Link>
-          <div className="flex shrink-0 items-center">
-            {role === "admin" && (
+          <div className="flex shrink-0 items-center gap-1">
+            {path !== "/" && path !== "/login" && (
               <Link
-                href="/browse"
-                className="inline-flex min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-green"
+                href="/"
+                aria-label="Home"
+                className="inline-flex min-h-10 min-w-10 touch-manipulation items-center justify-center rounded-full text-green hover:bg-green/10"
               >
-                More
+                <Home size={18} strokeWidth={2.1} />
               </Link>
             )}
             {showLogins && (
               <Link
                 href="/logins"
-                className="hidden min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-green sm:inline-flex"
+                aria-label="Logins"
+                className="hidden min-h-10 min-w-10 touch-manipulation items-center justify-center rounded-full text-green hover:bg-green/10 sm:inline-flex"
               >
-                Logins
+                <KeyRound size={18} strokeWidth={2.1} />
               </Link>
             )}
             {actor && (
               <form action={logout}>
-                <button className="inline-flex min-h-9 touch-manipulation items-center px-2 text-xs font-medium text-muted hover:text-ink">
-                  Logout
+                <button
+                  aria-label="Logout"
+                  className="inline-flex min-h-10 min-w-10 touch-manipulation items-center justify-center rounded-full text-muted hover:bg-line/50 hover:text-ink"
+                >
+                  <LogOut size={18} strokeWidth={2.1} />
                 </button>
               </form>
             )}
@@ -74,7 +84,10 @@ export async function Shell({ children }: { children: React.ReactNode }) {
           </p>
         </div>
       )}
-      <main id="content" className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-2 py-3 sm:px-4 sm:py-6">
+      <main
+        id="content"
+        className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-6"
+      >
         {children}
       </main>
     </div>

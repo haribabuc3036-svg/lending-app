@@ -19,6 +19,9 @@ import {
   removePayment,
   saveBorrower,
   saveLoan,
+  saveLoanBorrowerNotes,
+  saveLoanNotes,
+  saveLoanPlacement,
 } from "@/lib/ledger";
 import {
   cleanName,
@@ -26,8 +29,10 @@ import {
   parseAmount,
   parseDate,
   parseNotes,
+  parseOptionalRate,
   parsePassword,
   parsePhone,
+  parsePlacement,
   parseRate,
   parseUsername,
   safeNextPath,
@@ -250,16 +255,22 @@ export async function giveMoney(
   if (!(await requireAdmin())) return { error: READ_ONLY };
   const principal = parseAmount(formData.get("principal"));
   const rate = parseRate(formData.get("monthlyRate"));
+  const borrowerRate = parseOptionalRate(formData.get("borrowerRate"));
   const givenOn = parseDate(formData.get("givenOn"));
   const notes = parseNotes(formData.get("notes"));
+  const placement = parsePlacement(formData);
   const borrowerField = String(formData.get("borrowerId") || "");
 
   if (!principal) return { error: "Enter the amount you gave." };
   if (rate == null) {
     return { error: "Enter a monthly interest rate from 0 to 100." };
   }
+  if (borrowerRate == null) {
+    return { error: "Their monthly interest rate must be from 0 to 100." };
+  }
   if (!givenOn) return { error: "Enter a valid date." };
   if (notes.error) return { error: notes.error };
+  if (placement.error) return { error: placement.error };
 
   let borrowerId = borrowerField;
   if (!borrowerId || borrowerId === "new") {
@@ -285,6 +296,9 @@ export async function giveMoney(
     borrowerId,
     principal,
     monthlyRate: rate,
+    borrowerRate,
+    placement: placement.placement,
+    placementName: placement.placementName,
     givenOn,
     notes: notes.notes,
   });
@@ -304,8 +318,8 @@ export async function recordPayment(
   const notes = parseNotes(formData.get("notes"));
 
   if (!isUuid(loanId)) return { error: "That record was not found." };
-  if (kind !== "interest" && kind !== "principal") {
-    return { error: "Choose interest or overall." };
+  if (kind !== "interest" && kind !== "principal" && kind !== "partial") {
+    return { error: "Choose interest, overall, or partial." };
   }
   if (!amount) return { error: "Enter the amount they paid." };
   if (!paidOn) return { error: "Enter a valid date." };
@@ -314,14 +328,14 @@ export async function recordPayment(
   const loan = await getLoan(loanId);
   if (!loan) return { error: "That record was not found." };
   if (
-    kind === "principal" &&
+    (kind === "principal" || kind === "partial") &&
     Math.round(amount * 100) > Math.round(loan.outstanding * 100)
   ) {
     return {
       error:
         loan.outstanding < 0.01
           ? "This record is already settled. There is no money left to return."
-          : `Overall cannot be more than ${formatINR(loan.outstanding)}, which they still have.`,
+          : `${kind === "partial" ? "Partial" : "Overall"} cannot be more than ${formatINR(loan.outstanding)}, which they still have.`,
     };
   }
 
@@ -466,8 +480,10 @@ export async function updateLoan(
   const id = String(formData.get("id") || "");
   const principal = parseAmount(formData.get("principal"));
   const rate = parseRate(formData.get("monthlyRate"));
+  const borrowerRate = parseOptionalRate(formData.get("borrowerRate"));
   const givenOn = parseDate(formData.get("givenOn"));
   const notes = parseNotes(formData.get("notes"));
+  const placement = parsePlacement(formData);
 
   if (!isUuid(id)) return { error: "That record was not found." };
   const loan = await getLoan(id);
@@ -476,8 +492,12 @@ export async function updateLoan(
   if (rate == null) {
     return { error: "Enter a monthly interest rate from 0 to 100." };
   }
+  if (borrowerRate == null) {
+    return { error: "Their monthly interest rate must be from 0 to 100." };
+  }
   if (!givenOn) return { error: "Enter a valid date." };
   if (notes.error) return { error: notes.error };
+  if (placement.error) return { error: placement.error };
   if (Math.round(principal * 100) < Math.round(loan.principalPaid * 100)) {
     return {
       error: `The amount cannot be less than ${formatINR(loan.principalPaid)}, which they already returned.`,
@@ -488,11 +508,116 @@ export async function updateLoan(
     id,
     principal,
     monthlyRate: rate,
+    borrowerRate,
+    placement: placement.placement,
+    placementName: placement.placementName,
     givenOn,
     notes: notes.notes,
   });
   refresh(loan.borrowerId);
   redirectBack(formData, `/people/${loan.borrowerId}?notice=loan-updated`);
+}
+
+export async function updateLoanNotes(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!(await requireAdmin())) return { error: READ_ONLY };
+  const id = String(formData.get("id") || "");
+  const notes = parseNotes(formData.get("notes"));
+
+  if (!isUuid(id)) return { error: "That record was not found." };
+  const loan = await getLoan(id);
+  if (!loan) return { error: "That record was not found." };
+  if (notes.error) return { error: notes.error };
+
+  await saveLoanNotes({ id, notes: notes.notes });
+  refresh(loan.borrowerId);
+  redirectBack(formData, `/records/${loan.id}?notice=loan-updated`);
+}
+
+export async function updateLoanBorrowerNotes(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const actor = await getActor();
+  const id = String(formData.get("id") || "");
+  const notes = parseNotes(formData.get("notes"));
+
+  if (!isUuid(id)) return { error: "That record was not found." };
+  const loan = await getLoan(id);
+  if (!loan) return { error: "That record was not found." };
+
+  const allowed =
+    actor.role === "admin" ||
+    (actor.role === "viewer" && actor.borrowerId === loan.borrowerId);
+  if (!allowed) return { error: READ_ONLY };
+  if (notes.error) return { error: notes.error };
+
+  await saveLoanBorrowerNotes({ id, notes: notes.notes });
+  refresh(loan.borrowerId);
+  redirectBack(formData, `/records/${loan.id}?notice=loan-updated`);
+}
+
+export async function deleteLoanNotes(formData: FormData) {
+  if (!(await requireAdmin())) redirect("/?error=readonly");
+  const id = String(formData.get("id") || "");
+  if (!isUuid(id)) redirect("/");
+  const loan = await getLoan(id);
+  if (!loan) redirect("/");
+  await saveLoanNotes({ id, notes: null });
+  refresh(loan.borrowerId);
+  redirectBack(formData, `/records/${loan.id}?notice=deleted`);
+}
+
+export async function deleteLoanBorrowerNotes(formData: FormData) {
+  const actor = await getActor();
+  const id = String(formData.get("id") || "");
+  if (!isUuid(id)) redirect("/");
+  const loan = await getLoan(id);
+  if (!loan) redirect("/");
+
+  const allowed =
+    actor.role === "admin" ||
+    (actor.role === "viewer" && actor.borrowerId === loan.borrowerId);
+  if (!allowed) redirect("/?error=readonly");
+
+  await saveLoanBorrowerNotes({ id, notes: null });
+  refresh(loan.borrowerId);
+  redirectBack(formData, `/records/${loan.id}?notice=deleted`);
+}
+
+export async function updateLoanPlacement(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const actor = await getActor();
+  const id = String(formData.get("id") || "");
+  if (!isUuid(id)) return { error: "That record was not found." };
+  const loan = await getLoan(id);
+  if (!loan) return { error: "That record was not found." };
+
+  const allowed =
+    actor.role === "admin" ||
+    (actor.role === "viewer" && actor.borrowerId === loan.borrowerId);
+  if (!allowed) return { error: READ_ONLY };
+
+  const placement = parsePlacement(formData);
+  if (placement.error) return { error: placement.error };
+
+  const borrowerRate = parseOptionalRate(formData.get("borrowerRate"));
+  if (borrowerRate == null) {
+    return { error: "Interest rate must be from 0 to 100." };
+  }
+
+  await saveLoanPlacement({
+    id,
+    placement: placement.placement,
+    placementName: placement.placementName,
+    borrowerRate,
+  });
+  refresh(loan.borrowerId);
+  redirectBack(formData, `/records/${loan.id}?notice=loan-updated`);
 }
 
 export async function updatePerson(

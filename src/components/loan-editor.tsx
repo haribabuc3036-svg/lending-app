@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useActionState } from "react";
 import { updateLoan, type ActionState } from "@/app/actions";
+import { PendingLabel } from "@/components/spinner";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
 
 const initialState: ActionState = { error: null };
@@ -11,6 +12,9 @@ export function LoanEditor({
   id,
   principal,
   monthlyRate,
+  borrowerRate,
+  placement,
+  placementName,
   givenOn,
   notes,
   returnTo,
@@ -18,6 +22,9 @@ export function LoanEditor({
   id: string;
   principal: number;
   monthlyRate: number;
+  borrowerRate: number;
+  placement: "self" | "other" | null;
+  placementName: string | null;
   givenOn: string;
   notes: string | null;
   returnTo?: string;
@@ -25,6 +32,9 @@ export function LoanEditor({
   const [state, action, pending] = useActionState(updateLoan, initialState);
   const [amount, setAmount] = useState(String(principal));
   const [rate, setRate] = useState(String(monthlyRate));
+  const [theirRate, setTheirRate] = useState(borrowerRate > 0 ? String(borrowerRate) : "");
+  const [where, setWhere] = useState(placement ?? "");
+  const [whereName, setWhereName] = useState(placementName ?? "");
   const [date, setDate] = useState(givenOn);
   const [note, setNote] = useState(notes ?? "");
 
@@ -64,6 +74,63 @@ export function LoanEditor({
           />
         </label>
         <label className={labelClass}>
+          Their interest each month (%)
+          <span className="font-normal text-muted"> optional</span>
+          <input
+            name="borrowerRate"
+            type="number"
+            min="0"
+            max="100"
+            step="0.001"
+            value={theirRate}
+            onChange={(event) => setTheirRate(event.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <fieldset>
+          <legend className={labelClass}>They used it for</legend>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            {(
+              [
+                ["self", "Self"],
+                ["other", "Someone else"],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className={`flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-sm font-semibold ${
+                  where === value
+                    ? "border-green bg-green text-white"
+                    : "border-line bg-white text-ink"
+                }`}
+              >
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="placement"
+                  value={value}
+                  checked={where === value}
+                  onChange={() => setWhere(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {where === "other" && (
+          <label className={labelClass}>
+            Name
+            <input
+              name="placementName"
+              required
+              maxLength={80}
+              value={whereName}
+              onChange={(event) => setWhereName(event.target.value)}
+              className={inputClass}
+            />
+          </label>
+        )}
+        <label className={labelClass}>
           Date
           <input
             name="givenOn"
@@ -92,8 +159,8 @@ export function LoanEditor({
             {state.error}
           </p>
         )}
-        <button className={primaryButton} disabled={pending}>
-          {pending ? "Saving…" : "Save changes"}
+        <button className={primaryButton} disabled={pending} aria-busy={pending}>
+          {pending ? <PendingLabel>Saving…</PendingLabel> : "Save changes"}
         </button>
       </form>
     </details>

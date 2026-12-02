@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useActionState } from "react";
 import { updatePerson, type ActionState } from "@/app/actions";
+import { PendingLabel } from "@/components/spinner";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
 
 const initialState: ActionState = { error: null };
@@ -67,8 +68,8 @@ export function PersonEditor({
             {state.error}
           </p>
         )}
-        <button className={primaryButton} disabled={pending}>
-          {pending ? "Saving…" : "Save details"}
+        <button className={primaryButton} disabled={pending} aria-busy={pending}>
+          {pending ? <PendingLabel>Saving…</PendingLabel> : "Save details"}
         </button>
       </form>
     </details>

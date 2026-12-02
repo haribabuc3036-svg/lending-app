@@ -102,8 +102,21 @@ export function formatMonth(iso: string) {
   }).format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
-export function paymentLabel(kind: "interest" | "principal") {
-  return kind === "interest" ? "Interest" : "Overall";
+export function paymentLabel(kind: "interest" | "principal" | "partial") {
+  if (kind === "interest") return "Interest";
+  if (kind === "partial") return "Partial";
+  return "Overall";
+}
+
+export function placementLabel(
+  placement: "self" | "other" | null,
+  placementName: string | null,
+) {
+  if (placement === "self") return "For self";
+  if (placement === "other") {
+    return placementName ? `For ${placementName}` : "For someone else";
+  }
+  return null;
 }
 
 export function firstQuery(value: string | string[] | undefined) {

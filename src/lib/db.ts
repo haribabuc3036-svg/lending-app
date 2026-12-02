@@ -12,9 +12,10 @@ export type Database = {
 const globalForDb = globalThis as unknown as {
   lendingDb?: Promise<Database>;
   lendingKey?: string;
+  schemaReady?: string;
 };
 
-const SCHEMA_VERSION = "3";
+const SCHEMA_VERSION = "8";
 
 const schema = [
   `CREATE TABLE IF NOT EXISTS borrowers (
@@ -29,6 +30,9 @@ const schema = [
     borrower_id UUID NOT NULL REFERENCES borrowers (id) ON DELETE CASCADE,
     principal NUMERIC(14, 2) NOT NULL CHECK (principal > 0),
     monthly_rate NUMERIC(7, 3) NOT NULL CHECK (monthly_rate >= 0 AND monthly_rate <= 100),
+    borrower_rate NUMERIC(7, 3) NOT NULL DEFAULT 0 CHECK (borrower_rate >= 0 AND borrower_rate <= 100),
+    placement TEXT CHECK (placement IS NULL OR placement IN ('self', 'other')),
+    placement_name TEXT,
     given_on DATE NOT NULL,
     notes TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -36,7 +40,7 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS payments (
     id UUID PRIMARY KEY,
     loan_id UUID NOT NULL REFERENCES loans (id) ON DELETE CASCADE,
-    kind TEXT NOT NULL CHECK (kind IN ('interest', 'principal')),
+    kind TEXT NOT NULL CHECK (kind IN ('interest', 'principal', 'partial')),
     amount NUMERIC(14, 2) NOT NULL CHECK (amount > 0),
     paid_on DATE NOT NULL,
     notes TEXT,
@@ -60,6 +64,12 @@ const schema = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   )`,
+  `ALTER TABLE loans ADD COLUMN IF NOT EXISTS borrower_rate NUMERIC(7, 3) NOT NULL DEFAULT 0`,
+  `ALTER TABLE loans ADD COLUMN IF NOT EXISTS placement TEXT`,
+  `ALTER TABLE loans ADD COLUMN IF NOT EXISTS placement_name TEXT`,
+  `ALTER TABLE loans ADD COLUMN IF NOT EXISTS borrower_notes TEXT`,
+  `ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_kind_check`,
+  `ALTER TABLE payments ADD CONSTRAINT payments_kind_check CHECK (kind IN ('interest', 'principal', 'partial'))`,
 ];
 
 export function databaseMode(): "neon" | "local" | "unconfigured" {
@@ -72,9 +82,11 @@ export function getDb() {
   const key = `${process.env.DATABASE_URL?.trim() || "local"}:${SCHEMA_VERSION}`;
   if (!globalForDb.lendingDb || globalForDb.lendingKey !== key) {
     globalForDb.lendingKey = key;
+    globalForDb.schemaReady = undefined;
     globalForDb.lendingDb = openDatabase().catch((error: unknown) => {
       globalForDb.lendingDb = undefined;
       globalForDb.lendingKey = undefined;
+      globalForDb.schemaReady = undefined;
       throw error;
     });
   }
@@ -131,7 +143,18 @@ async function createLocal(): Promise<Database> {
 }
 
 async function ensureSchema(db: Database) {
+  // Skip only within this process after a successful migrate.
+  // Always re-run idempotent CREATE/ALTER on cold start so Neon
+  // never stays on an older column set just because schema_version matched.
+  if (globalForDb.schemaReady === SCHEMA_VERSION) return;
+
   for (const statement of schema) {
     await db.query(statement);
   }
+  await db.query(
+    `INSERT INTO app_settings (key, value) VALUES ('schema_version', $1)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [SCHEMA_VERSION],
+  );
+  globalForDb.schemaReady = SCHEMA_VERSION;
 }

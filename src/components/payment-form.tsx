@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useActionState } from "react";
 import { recordPayment, type ActionState } from "@/app/actions";
 import { formatINR, isOpen } from "@/lib/format";
+import type { PaymentKind } from "@/lib/ledger";
+import { PendingLabel } from "@/components/spinner";
 import { errorText, inputClass, labelClass, primaryButton, secondaryButton } from "@/components/ui";
 
 const initialState: ActionState = { error: null };
@@ -26,27 +28,32 @@ export function PaymentForm({
   returnTo?: string;
 }) {
   const [state, action, pending] = useActionState(recordPayment, initialState);
-  const [kind, setKind] = useState<"interest" | "principal">("interest");
+  const [kind, setKind] = useState<PaymentKind>("interest");
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState(today);
   const [notes, setNotes] = useState("");
 
   return (
-    <form action={action} className="mt-5 space-y-4 rounded-2xl bg-paper p-4" autoComplete="off">
+    <form
+      action={action}
+      className="space-y-4 rounded-2xl border border-line bg-paper/80 p-4"
+      autoComplete="off"
+    >
       <input type="hidden" name="loanId" value={loanId} />
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       <fieldset>
         <legend className={labelClass}>What did they pay?</legend>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-3 gap-2">
           {(
             [
               ["interest", "Interest"],
               ["principal", "Overall"],
+              ["partial", "Partial"],
             ] as const
           ).map(([value, label]) => (
             <label
               key={value}
-              className={`flex min-h-12 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 py-2 text-center text-sm font-semibold ${
+              className={`flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-2 py-2 text-center text-xs font-semibold sm:text-sm ${
                 kind === value
                   ? "border-green bg-green text-white"
                   : "border-line bg-white text-ink"
@@ -58,7 +65,10 @@ export function PaymentForm({
                 name="kind"
                 value={value}
                 checked={kind === value}
-                onChange={() => setKind(value)}
+                onChange={() => {
+                  setKind(value);
+                  if (value === "partial") setAmount("");
+                }}
               />
               {label}
             </label>
@@ -136,8 +146,8 @@ export function PaymentForm({
           {state.error}
         </p>
       )}
-      <button className={primaryButton} disabled={pending}>
-        {pending ? "Saving…" : "Mark as paid"}
+      <button className={primaryButton} disabled={pending} aria-busy={pending}>
+        {pending ? <PendingLabel>Saving…</PendingLabel> : "Mark as paid"}
       </button>
     </form>
   );

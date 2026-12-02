@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { LoanCard } from "@/components/loan-card";
 import { DbError, NeonSetup } from "@/components/neon-setup";
+import { NoteForm } from "@/components/note-form";
 import { Notice } from "@/components/notice";
 import { MonthTable } from "@/components/month-table";
+import { PlacementForm } from "@/components/placement-form";
 import { ScrollToHash } from "@/components/scroll-to-hash";
+import { StatCard } from "@/components/stat-card";
 import { databaseMode } from "@/lib/db";
 import {
   firstQuery,
@@ -14,9 +17,10 @@ import {
   formatINR,
   formatRate,
   isOpen,
+  placementLabel,
   safeErrorMessage,
 } from "@/lib/format";
-import { getLoan, getPersonLedger } from "@/lib/ledger";
+import { getLoan, getLoanRecord } from "@/lib/ledger";
 import { buildMonthTable, nextInterestDue } from "@/lib/months";
 import { isUuid } from "@/lib/parse";
 import { getActor } from "@/lib/session";
@@ -30,7 +34,6 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   try {
-    await connection();
     const loan = isUuid(id) ? await getLoan(id) : null;
     if (!loan) return { title: "Finance Management" };
     return { title: `${formatDate(loan.givenOn)} · ${loan.borrowerName} · Finance Management` };
@@ -46,7 +49,6 @@ export default async function RecordPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await connection();
   const actor = await getActor();
   const canEdit = actor.role === "admin";
   if (databaseMode() === "unconfigured") return <NeonSetup />;
@@ -55,74 +57,112 @@ export default async function RecordPage({
   if (!isUuid(id)) notFound();
   const query = await searchParams;
 
-  let loan: Awaited<ReturnType<typeof getLoan>>;
+  let record: Awaited<ReturnType<typeof getLoanRecord>>;
   try {
-    loan = await getLoan(id);
+    record = await getLoanRecord(id);
   } catch (error) {
     return <DbError message={safeErrorMessage(error)} />;
   }
-  if (!loan) notFound();
+  if (!record) notFound();
+
+  const { loan, payments, today } = record;
   if (actor.role === "viewer" && actor.borrowerId !== loan.borrowerId) {
     redirect(actor.borrowerId ? `/people/${actor.borrowerId}` : "/");
   }
 
-  let ledger: Awaited<ReturnType<typeof getPersonLedger>>;
-  try {
-    ledger = await getPersonLedger(loan.borrowerId);
-  } catch (error) {
-    return <DbError message={safeErrorMessage(error)} />;
-  }
-  if (!ledger) notFound();
-
-  const payments = ledger.payments.filter((payment) => payment.loanId === loan.id);
-  const months = buildMonthTable([loan], payments, ledger.today, "loan");
-  const interestDue = nextInterestDue(loan, payments, ledger.today);
+  const months = buildMonthTable([loan], payments, today, "loan", {
+    showBorrowerRate: canEdit,
+  });
+  const interestDue = nextInterestDue(loan, payments, today);
   const open = isOpen(loan.outstanding);
   const partial = open && loan.principalPaid >= 0.01;
-  const back = `/people/${loan.borrowerId}`;
+  const back = canEdit ? `/people/${loan.borrowerId}` : "/";
   const here = `/records/${loan.id}?notice=payment`;
+  const where = placementLabel(loan.placement, loan.placementName);
 
   return (
-    <div>
+    <div className="space-y-4">
       <ScrollToHash />
-      <Link href={back} className="inline-flex min-h-8 items-center text-xs font-semibold text-green">
-        ← {loan.borrowerName}
+      <Link
+        href={back}
+        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+      >
+        <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
+        {canEdit ? loan.borrowerName : "Home"}
       </Link>
-      <div className="mt-1">
-        <p className="text-xs text-muted">{formatDate(loan.givenOn)}</p>
-        <h1 className="break-words font-serif text-xl tracking-tight">
+
+      <div>
+        <p className="text-sm text-muted">{formatDate(loan.givenOn)}</p>
+        <h1 className="mt-1 break-words font-serif text-2xl tracking-tight">
           {partial ? (
-            <span className="text-muted line-through decoration-2">{formatINR(loan.principal)}</span>
+            <span className="text-muted line-through decoration-2">
+              {formatINR(loan.principal)}
+            </span>
           ) : (
             formatINR(loan.principal)
           )}
         </h1>
         {partial && (
-          <p className="font-serif text-base">{formatINR(loan.outstanding)} left</p>
+          <p className="font-serif text-lg">{formatINR(loan.outstanding)} left</p>
         )}
-        <p className="text-xs text-muted">{formatRate(loan.monthlyRate)}</p>
-        {loan.notes && <p className="mt-2 max-w-xl text-sm leading-6">{loan.notes}</p>}
-      </div>
-
-      <div className="mt-6">
-        <Notice notice={firstQuery(query.notice)} error={firstQuery(query.error)} />
-      </div>
-
-      <section className="mt-3 rounded-2xl bg-green-deep px-3 py-3 text-white">
-        <p className="text-xs text-white/70">{canEdit ? "Interest each month" : "You have to pay"}</p>
-        <p className="font-serif text-xl">
-          {formatINR(canEdit ? loan.monthlyInterest : (interestDue?.amount ?? 0))}
+        <p className="mt-1 text-sm text-muted">
+          {formatRate(loan.monthlyRate)} each month
+          {canEdit && loan.borrowerRate > 0
+            ? ` · they ${formatRate(loan.borrowerRate)}`
+            : ""}
         </p>
-        {interestDue && (
-          <p className="mt-3 text-sm leading-6 text-white/75">
-            {canEdit
-              ? `Next due ${formatDate(interestDue.dueOn)}.`
-              : `Due ${formatDate(interestDue.dueOn)}.`}
-          </p>
-        )}
-      </section>
+        {canEdit && where && <p className="mt-1 text-sm text-muted">{where}</p>}
+      </div>
 
-      <section id="months" className="mt-3">
+      <Notice notice={firstQuery(query.notice)} error={firstQuery(query.error)} />
+
+      <StatCard
+        eyebrow={canEdit ? "Interest each month" : "You have to pay"}
+        amount={canEdit ? loan.monthlyInterest : (interestDue?.amount ?? 0)}
+        hint={
+          interestDue
+            ? canEdit
+              ? `Next due ${formatDate(interestDue.dueOn)}`
+              : `Due ${formatDate(interestDue.dueOn)}`
+            : undefined
+        }
+        extras={
+          canEdit && loan.borrowerMonthlyInterest >= 0.01 ? (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/75">
+              <ArrowUpRight size={13} strokeWidth={2.2} aria-hidden />
+              They get {formatINR(loan.borrowerMonthlyInterest)} each month
+            </p>
+          ) : null
+        }
+        stats={[]}
+      />
+
+      <PlacementForm
+        id={loan.id}
+        placement={loan.placement}
+        placementName={loan.placementName}
+        borrowerRate={loan.borrowerRate}
+        canEdit
+        returnTo={`/records/${loan.id}?notice=loan-updated`}
+      />
+
+      <NoteForm
+        id={loan.id}
+        notes={loan.notes}
+        canEdit={canEdit}
+        returnTo={`/records/${loan.id}?notice=loan-updated`}
+      />
+
+      <NoteForm
+        id={loan.id}
+        notes={loan.borrowerNotes}
+        canEdit={canEdit || actor.role === "viewer"}
+        kind="borrower"
+        asOwner={actor.role === "viewer"}
+        returnTo={`/records/${loan.id}?notice=loan-updated`}
+      />
+
+      <section id="months">
         <MonthTable
           columns={months.columns}
           rows={months.rows}
@@ -130,20 +170,17 @@ export default async function RecordPage({
           canEdit={canEdit}
           showDetails={false}
           returnTo={`${here}#months`}
-          interestHref={`/interest?loan=${loan.id}`}
         />
       </section>
 
-      <div className="mt-8">
-        <LoanCard
-          loan={loan}
-          payments={payments}
-          today={ledger.today}
-          canEdit={canEdit}
-          showDetailsLink={false}
-          returnTo={here}
-        />
-      </div>
+      <LoanCard
+        loan={loan}
+        payments={payments}
+        today={today}
+        canEdit={canEdit}
+        showDetailsLink={false}
+        returnTo={here}
+      />
     </div>
   );
 }
