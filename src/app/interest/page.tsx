@@ -30,6 +30,7 @@ export default async function InterestPage({
   const query = await searchParams;
   const personId = firstQuery(query.person);
   const loanId = firstQuery(query.loan);
+  const closedOnly = firstQuery(query.view) === "closed";
   const hideName =
     actor.role === "viewer" || Boolean(personId && isUuid(personId));
   const showBorrowerRate = actor.role === "admin";
@@ -69,9 +70,9 @@ export default async function InterestPage({
       if (byName !== 0) return byName;
       return a.loan.givenOn.localeCompare(b.loan.givenOn);
     });
-  const closed = loans.filter(
-    (loan) => !isOpen(loan.outstanding) || loan.monthlyInterest < 0.01,
-  );
+  const closed = loans
+    .filter((loan) => !isOpen(loan.outstanding))
+    .sort((a, b) => b.givenOn.localeCompare(a.givenOn));
   const monthly = open.reduce((sum, item) => sum + item.loan.monthlyInterest, 0);
 
   const backHref = (() => {
@@ -97,31 +98,83 @@ export default async function InterestPage({
         Back
       </Link>
 
-      {isAdmin && !loanId && (
+      {isAdmin && !loanId && !closedOnly && (
         <InterestPersonFilter people={people} selectedId={selectedPersonId} />
       )}
 
-      <StatCard compact eyebrow="Interest each month" amount={monthly} stats={[]} />
+      {!closedOnly && (
+        <StatCard compact eyebrow="Interest each month" amount={monthly} stats={[]} />
+      )}
 
-      <section>
-        <SectionTitle icon={Percent}>Open</SectionTitle>
-        <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
-          {open.length === 0 ? (
-            <li className="px-2.5 py-2 text-[11px] text-muted sm:text-xs">
-              None
-            </li>
-          ) : (
-            open.map(({ loan, due }) => (
+      {!closedOnly && (
+        <section>
+          <SectionTitle icon={Percent}>Open</SectionTitle>
+          <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
+            {open.length === 0 ? (
+              <li className="px-2.5 py-2 text-[11px] text-muted sm:text-xs">
+                None
+              </li>
+            ) : (
+              open.map(({ loan, due }) => (
+                  <li key={loan.id}>
+                    <Link href={`/records/${loan.id}`} className={rowClass}>
+                      {hideName ? (
+                        <IconWell icon={CalendarDays} tone="soft" size="sm" />
+                      ) : (
+                        <Initials
+                          name={loan.borrowerName}
+                          className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-[11px]"
+                        />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        {!hideName && (
+                          <span className="block truncate font-medium">
+                            {loan.borrowerName}
+                          </span>
+                        )}
+                        <span
+                          className={
+                            hideName
+                              ? "font-medium"
+                              : "text-[10px] text-muted sm:text-[11px]"
+                          }
+                        >
+                          {formatDate(loan.givenOn)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block font-semibold">
+                          {formatINR(loan.monthlyInterest)}
+                        </span>
+                        <span className="block text-[10px] text-muted sm:text-[11px]">
+                          {formatRate(loan.monthlyRate)}
+                          {showBorrowerRate && loan.borrowerRate > 0
+                            ? ` · they ${formatRate(loan.borrowerRate)}`
+                            : ""}
+                          {due ? ` · ${formatDate(due.dueOn)}` : ""}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))
+            )}
+          </ul>
+        </section>
+      )}
+
+      {(closedOnly || closed.length > 0) && (
+        <section>
+          <SectionTitle icon={Archive}>Closed</SectionTitle>
+          <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
+            {closed.length === 0 ? (
+              <li className="px-2.5 py-2 text-[11px] text-muted sm:text-xs">
+                None
+              </li>
+            ) : (
+              closed.map((loan) => (
                 <li key={loan.id}>
                   <Link href={`/records/${loan.id}`} className={rowClass}>
-                    {hideName ? (
-                      <IconWell icon={CalendarDays} tone="soft" size="sm" />
-                    ) : (
-                      <Initials
-                        name={loan.borrowerName}
-                        className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-[11px]"
-                      />
-                    )}
+                    <IconWell icon={Archive} tone="paper" size="sm" />
                     <span className="min-w-0 flex-1">
                       {!hideName && (
                         <span className="block truncate font-medium">
@@ -138,60 +191,13 @@ export default async function InterestPage({
                         {formatDate(loan.givenOn)}
                       </span>
                     </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-semibold">
-                        {formatINR(loan.monthlyInterest)}
-                      </span>
-                      <span className="block text-[10px] text-muted sm:text-[11px]">
-                        {formatRate(loan.monthlyRate)}
-                        {showBorrowerRate && loan.borrowerRate > 0
-                          ? ` · they ${formatRate(loan.borrowerRate)}`
-                          : ""}
-                        {due ? ` · ${formatDate(due.dueOn)}` : ""}
-                      </span>
+                    <span className="shrink-0 text-muted">
+                      {formatINR(loan.principal)}
                     </span>
                   </Link>
                 </li>
               ))
-          )}
-        </ul>
-      </section>
-
-      {closed.length > 0 && (
-        <section>
-          <SectionTitle icon={Archive}>Closed</SectionTitle>
-          <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
-            {closed.map((loan) => (
-              <li key={loan.id}>
-                <Link href={`/records/${loan.id}`} className={rowClass}>
-                  {hideName ? (
-                    <IconWell icon={Archive} tone="paper" size="sm" />
-                  ) : (
-                    <Initials
-                      name={loan.borrowerName}
-                      className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-[11px]"
-                    />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    {!hideName && (
-                      <span className="block truncate font-medium">
-                        {loan.borrowerName}
-                      </span>
-                    )}
-                    <span
-                      className={
-                        hideName
-                          ? "font-medium"
-                          : "text-[10px] text-muted sm:text-[11px]"
-                      }
-                    >
-                      {formatDate(loan.givenOn)}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-muted">{formatINR(0)}</span>
-                </Link>
-              </li>
-            ))}
+            )}
           </ul>
         </section>
       )}

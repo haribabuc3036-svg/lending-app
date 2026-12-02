@@ -222,8 +222,6 @@ async function BorrowerHome({
   });
   const bill = nextBill(months.rows);
   const dues = upcomingDues(openLoans, payments, today);
-  const rowClass =
-    "flex min-h-9 items-center gap-2 px-2.5 py-2 text-[11px] active:bg-paper/70 sm:min-h-10 sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-xs";
 
   return (
     <div className="space-y-3 sm:space-y-4">
@@ -233,13 +231,13 @@ async function BorrowerHome({
           {borrower.name}
         </h1>
         {closedLoans.length > 0 && (
-          <a
-            href="#closed"
+          <Link
+            href="/interest?view=closed"
             className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11px] font-semibold text-muted sm:min-h-9 sm:text-xs"
           >
             <Archive size={12} strokeWidth={2.2} aria-hidden />
             Closed
-          </a>
+          </Link>
         )}
         <Link
           href="/interest"
@@ -285,26 +283,6 @@ async function BorrowerHome({
           paidOn: payment.paidOn,
         }))}
       />
-
-      {closedLoans.length > 0 && (
-        <section id="closed" className="scroll-mt-24">
-          <SectionTitle icon={Archive}>Closed</SectionTitle>
-          <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
-            {closedLoans.map((loan) => (
-              <li key={loan.id}>
-                <Link href={`/records/${loan.id}`} className={rowClass}>
-                  <IconWell icon={Archive} tone="paper" size="sm" />
-                  <span className="min-w-0 flex-1 font-medium">
-                    {formatDate(loan.givenOn)}
-                  </span>
-                  <span className="shrink-0 text-muted">{formatINR(loan.principal)}</span>
-                  <ChevronRight size={14} className="shrink-0 text-line" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }
