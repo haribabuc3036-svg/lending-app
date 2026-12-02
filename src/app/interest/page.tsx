@@ -72,7 +72,7 @@ export default async function InterestPage({
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const rowClass =
-    "flex min-h-10 items-center gap-2.5 px-3 py-2.5 text-xs active:bg-paper/70 sm:min-h-12 sm:gap-3 sm:px-3.5 sm:py-3 sm:text-sm";
+    "flex min-h-9 items-center gap-2 px-2.5 py-2 text-[11px] active:bg-paper/70 sm:min-h-10 sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-xs";
 
   return (
     <div className="space-y-3 sm:space-y-5">

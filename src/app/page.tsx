@@ -124,7 +124,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <li key={person.id} className="px-3 py-2.5 sm:px-3.5 sm:py-3">
                   <Link
                     href={`/people/${person.id}`}
-                    className="flex min-h-10 items-center gap-2.5 text-xs active:opacity-80 sm:min-h-11 sm:gap-3 sm:text-sm"
+                    className="flex min-h-9 items-center gap-2 text-[11px] active:opacity-80 sm:min-h-10 sm:gap-2.5 sm:text-xs"
                   >
                     <Initials name={person.name} />
                     <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
@@ -162,7 +162,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <li key={payment.id}>
                   <Link
                     href={`/records/${payment.loanId}`}
-                    className="flex min-h-10 items-center gap-2.5 px-3 py-2.5 text-xs active:bg-paper/70 sm:min-h-12 sm:gap-3 sm:px-3.5 sm:py-3 sm:text-sm"
+                    className="flex min-h-9 items-center gap-2 px-2.5 py-2 text-[11px] active:bg-paper/70 sm:min-h-10 sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-xs"
                   >
                     <IconWell
                       icon={Icon}

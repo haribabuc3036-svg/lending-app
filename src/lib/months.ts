@@ -276,7 +276,7 @@ export function buildMonthTable(
             ? ` · they ${formatRate(loan.borrowerRate)}`
             : ""
         }`,
-        href: `#loan-${loan.id}`,
+        href: `/records/${loan.id}`,
         principal: loan.principal,
         principalPaid: loan.principalPaid,
         outstanding: loan.outstanding,
@@ -286,7 +286,7 @@ export function buildMonthTable(
             : formatRate(loan.monthlyRate),
         cells: keys.map((month) => {
           const interest = interestInMonth(loanPayments, month);
-          const href = interest[0] ? `#payment-${interest[0].id}` : `#loan-${loan.id}`;
+          const href = `/records/${loan.id}`;
           return loanCell(loan, loanPayments, month, current, href);
         }),
       };

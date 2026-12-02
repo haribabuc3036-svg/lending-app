@@ -15,4 +15,4 @@ export const listShell =
   "mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]";
 
 export const listRow =
-  "flex min-h-10 items-center justify-between gap-3 px-3 py-2.5 text-xs transition active:bg-paper/80 sm:min-h-12 sm:px-4 sm:py-3 sm:text-sm";
+  "flex min-h-9 items-center justify-between gap-2.5 px-2.5 py-2 text-[11px] transition active:bg-paper/80 sm:min-h-10 sm:px-3 sm:py-2.5 sm:text-xs";
