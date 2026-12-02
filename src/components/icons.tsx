@@ -21,8 +21,12 @@ export function IconWell({
   className?: string;
 }) {
   const box =
-    size === "sm" ? "h-8 w-8 rounded-lg" : size === "lg" ? "h-11 w-11 rounded-2xl" : "h-9 w-9 rounded-xl";
-  const glyph = size === "sm" ? 14 : size === "lg" ? 20 : 16;
+    size === "sm"
+      ? "h-7 w-7 rounded-md sm:h-8 sm:w-8 sm:rounded-lg"
+      : size === "lg"
+        ? "h-9 w-9 rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl"
+        : "h-8 w-8 rounded-lg sm:h-9 sm:w-9 sm:rounded-xl";
+  const glyph = size === "sm" ? 13 : size === "lg" ? 18 : 15;
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center ${box} ${tones[tone]} ${className}`}
@@ -38,7 +42,7 @@ export function Initials({ name, className = "" }: { name: string; className?: s
   const letters = (parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "");
   return (
     <span
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green/10 text-xs font-semibold uppercase tracking-wide text-green-deep ${className}`}
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green/10 text-[10px] font-semibold uppercase tracking-wide text-green-deep sm:h-9 sm:w-9 sm:text-xs ${className}`}
       aria-hidden
     >
       {letters}
@@ -56,8 +60,8 @@ export function SectionTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-2 flex items-center justify-between gap-3">
-      <h2 className="flex min-w-0 items-center gap-2.5 font-serif text-lg tracking-tight">
+    <div className="mb-1.5 flex items-center justify-between gap-2 sm:mb-2 sm:gap-3">
+      <h2 className="flex min-w-0 items-center gap-2 font-serif text-base tracking-tight sm:gap-2.5 sm:text-lg">
         <IconWell icon={icon} tone="soft" size="sm" />
         <span className="truncate">{children}</span>
       </h2>

@@ -80,6 +80,7 @@ export function MonthTable({
 
   const col =
     "month-col px-0.5 py-1 text-center text-[10px] leading-tight sm:px-1.5 sm:py-1.5 sm:text-xs sm:leading-snug md:text-sm";
+  const nameCol = `${col} sticky left-0 z-[1] pl-2.5 text-left sm:pl-3`;
 
   return (
     <div className="max-w-full overflow-hidden rounded-2xl border border-line bg-white shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
@@ -88,11 +89,11 @@ export function MonthTable({
           <div
             role="group"
             aria-label="Record filters"
-            className="relative grid min-h-11 w-full grid-cols-2 rounded-full border border-line bg-paper p-1"
+            className="relative grid min-h-9 w-full grid-cols-2 rounded-full border border-line bg-paper p-0.5 sm:min-h-11 sm:p-1"
           >
             <span
               aria-hidden
-              className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-green shadow-[0_8px_16px_-12px_rgba(14,107,79,0.9)] transition-transform duration-300 ease-out ${
+              className={`pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.25rem)] rounded-full bg-green shadow-[0_8px_16px_-12px_rgba(14,107,79,0.9)] transition-transform duration-300 ease-out sm:inset-y-1 sm:left-1 ${
                 filter === "all" ? "translate-x-full" : "translate-x-0"
               }`}
             />
@@ -109,7 +110,7 @@ export function MonthTable({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setFilter(id)}
-                  className={`relative z-[1] inline-flex min-h-9 touch-manipulation items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-300 ${
+                  className={`relative z-[1] inline-flex min-h-8 touch-manipulation items-center justify-center gap-1 rounded-full px-2 text-[11px] font-semibold transition-colors duration-300 sm:min-h-9 sm:gap-1.5 sm:px-3 sm:text-sm ${
                     selected ? "text-white" : "text-muted"
                   }`}
                 >
@@ -155,7 +156,7 @@ export function MonthTable({
             <caption className="sr-only">{caption}</caption>
             <thead>
               <tr className="border-b border-line">
-                <th className={`${col} sticky left-0 z-[1] bg-white text-left font-medium text-muted`}>
+                <th className={`${nameCol} bg-white font-medium text-muted`}>
                   {nameLabel}
                 </th>
                 {viewColumns.map((column) => (
@@ -182,10 +183,16 @@ export function MonthTable({
             <tbody>
               {viewRows.map((row) => (
                 <tr key={row.key} className="border-b border-line/70 last:border-0">
-                  <th className={`${col} sticky left-0 z-[1] bg-white text-left align-top font-semibold`}>
-                    <Link href={row.href} className="block rounded-lg py-0.5">
+                  <th className={`${nameCol} bg-white align-top font-semibold`}>
+                    <div className="py-0.5 pr-1">
                       <NameCell row={row} />
-                    </Link>
+                      <Link
+                        href={row.href}
+                        className="mt-1 inline-flex min-h-6 items-center text-[10px] font-semibold text-green sm:min-h-7 sm:text-xs"
+                      >
+                        View details
+                      </Link>
+                    </div>
                   </th>
                   {row.cells.map((cell, index) => (
                     <td
@@ -203,7 +210,7 @@ export function MonthTable({
             {viewRows.length > 1 && (
               <tfoot>
                 <tr className="border-t border-line bg-paper">
-                  <th className={`${col} sticky left-0 z-[1] bg-paper text-left font-semibold`}>All</th>
+                  <th className={`${nameCol} bg-paper font-semibold`}>All</th>
                   {sumMonthCells(viewRows).map((cell, index) => (
                     <td
                       key={`total-${viewColumns[index]?.key ?? index}`}

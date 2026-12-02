@@ -32,26 +32,28 @@ export async function Shell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
-          <Link href="/" className="flex min-h-10 min-w-0 items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-green text-white shadow-[0_8px_18px_-10px_rgba(14,107,79,0.9)]">
-              <Wallet size={18} strokeWidth={2.2} aria-hidden />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5">
+          <Link href="/" className="flex min-h-9 min-w-0 items-center gap-2 sm:min-h-10 sm:gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-green text-white shadow-[0_8px_18px_-10px_rgba(14,107,79,0.9)] sm:h-9 sm:w-9 sm:rounded-xl">
+              <Wallet size={16} strokeWidth={2.2} aria-hidden />
             </span>
             <span className="min-w-0">
-              <span className="block font-serif text-lg leading-none tracking-tight">Finance</span>
-              <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.16em] text-copper">
+              <span className="block font-serif text-base leading-none tracking-tight sm:text-lg">
+                Finance
+              </span>
+              <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[0.16em] text-copper sm:text-[10px]">
                 Management
               </span>
             </span>
           </Link>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             {path !== "/" && path !== "/login" && (
               <Link
                 href="/"
                 aria-label="Home"
-                className="inline-flex min-h-10 min-w-10 touch-manipulation items-center justify-center rounded-full text-green hover:bg-green/10"
+                className="inline-flex min-h-9 min-w-9 touch-manipulation items-center justify-center rounded-full text-green hover:bg-green/10 sm:min-h-10 sm:min-w-10"
               >
-                <Home size={18} strokeWidth={2.1} />
+                <Home size={17} strokeWidth={2.1} />
               </Link>
             )}
             {showLogins && (
@@ -67,9 +69,9 @@ export async function Shell({ children }: { children: React.ReactNode }) {
               <form action={logout}>
                 <button
                   aria-label="Logout"
-                  className="inline-flex min-h-10 min-w-10 touch-manipulation items-center justify-center rounded-full text-muted hover:bg-line/50 hover:text-ink"
+                  className="inline-flex min-h-9 min-w-9 touch-manipulation items-center justify-center rounded-full text-muted hover:bg-line/50 hover:text-ink sm:min-h-10 sm:min-w-10"
                 >
-                  <LogOut size={18} strokeWidth={2.1} />
+                  <LogOut size={17} strokeWidth={2.1} />
                 </button>
               </form>
             )}
@@ -78,7 +80,7 @@ export async function Shell({ children }: { children: React.ReactNode }) {
       </header>
       {mode === "local" && (
         <div className="border-b border-line bg-copper-soft">
-          <p className="mx-auto max-w-6xl px-4 py-2 text-sm text-ink">
+          <p className="mx-auto max-w-6xl px-3 py-1.5 text-[11px] text-ink sm:px-4 sm:py-2 sm:text-sm">
             Saving on this computer. To use Neon, add DATABASE_URL to .env.local
             and restart.
           </p>
@@ -86,7 +88,7 @@ export async function Shell({ children }: { children: React.ReactNode }) {
       )}
       <main
         id="content"
-        className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-6"
+        className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-3 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-[13px] leading-snug sm:px-4 sm:py-6 sm:text-sm sm:leading-normal"
       >
         {children}
       </main>

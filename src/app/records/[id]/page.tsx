@@ -85,15 +85,15 @@ export default async function RecordPage({
       <ScrollToHash />
       <Link
         href={back}
-        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-green sm:min-h-10 sm:text-sm"
       >
         <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
         {canEdit ? loan.borrowerName : "Home"}
       </Link>
 
       <div>
-        <p className="text-sm text-muted">{formatDate(loan.givenOn)}</p>
-        <h1 className="mt-1 break-words font-serif text-2xl tracking-tight">
+        <p className="text-[11px] text-muted sm:text-sm">{formatDate(loan.givenOn)}</p>
+        <h1 className="mt-0.5 break-words font-serif text-xl tracking-tight sm:mt-1 sm:text-2xl">
           {partial ? (
             <span className="text-muted line-through decoration-2">
               {formatINR(loan.principal)}
@@ -103,15 +103,15 @@ export default async function RecordPage({
           )}
         </h1>
         {partial && (
-          <p className="font-serif text-lg">{formatINR(loan.outstanding)} left</p>
+          <p className="font-serif text-base sm:text-lg">{formatINR(loan.outstanding)} left</p>
         )}
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-[11px] text-muted sm:text-sm">
           {formatRate(loan.monthlyRate)} each month
           {canEdit && loan.borrowerRate > 0
             ? ` · they ${formatRate(loan.borrowerRate)}`
             : ""}
         </p>
-        {canEdit && where && <p className="mt-1 text-sm text-muted">{where}</p>}
+        {canEdit && where && <p className="mt-1 text-[11px] text-muted sm:text-sm">{where}</p>}
       </div>
 
       <Notice notice={firstQuery(query.notice)} error={firstQuery(query.error)} />

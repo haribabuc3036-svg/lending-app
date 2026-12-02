@@ -89,22 +89,22 @@ export default async function PersonPage({
         <ScrollToHash />
         <Link
           href="/"
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-green sm:min-h-10 sm:text-sm"
         >
           <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
           Home
         </Link>
-        <div className="mt-3 flex items-start gap-3">
-          <Initials name={borrower.name} className="h-12 w-12 text-sm" />
+        <div className="mt-3 flex items-start gap-2 sm:gap-3">
+          <Initials name={borrower.name} className="h-9 w-9 text-[10px] sm:h-12 sm:w-12 sm:text-sm" />
           <div className="min-w-0">
-            <h1 className="break-words font-serif text-2xl tracking-tight">
+            <h1 className="break-words font-serif text-xl tracking-tight sm:text-2xl">
               {borrower.name}
             </h1>
             {borrower.phone && (
               <p className="mt-1 text-muted">{borrower.phone}</p>
             )}
             {borrower.notes && (
-              <p className="mt-2 max-w-xl text-sm leading-6">{borrower.notes}</p>
+              <p className="mt-1.5 max-w-xl text-[11px] leading-5 sm:mt-2 sm:text-sm sm:leading-6">{borrower.notes}</p>
             )}
             {canEdit && (
               <PersonEditor
@@ -195,7 +195,7 @@ export default async function PersonPage({
               action={deletePerson}
               fields={{ id: borrower.id }}
               message={`Delete ${borrower.name} and every record?`}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line bg-white px-4 text-sm font-medium text-muted hover:border-danger hover:text-danger"
+              className="inline-flex min-h-9 w-full items-center justify-center rounded-full border border-line bg-white px-3 text-[11px] font-medium text-muted hover:border-danger hover:text-danger sm:min-h-11 sm:px-4 sm:text-sm"
             >
               Delete {borrower.name}
             </ConfirmButton>

@@ -47,19 +47,19 @@ export function LoanCard({
   return (
     <article
       id={`loan-${loan.id}`}
-      className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]"
+      className="scroll-mt-24 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+      <div className="flex flex-wrap items-start justify-between gap-2 px-2.5 pt-2.5 sm:gap-3 sm:px-5 sm:pt-5">
         <div className="min-w-0">
-          <p className="text-sm text-muted">
+          <p className="text-[11px] text-muted sm:text-sm">
             <a href="#months" className="hover:text-green">
               {formatDate(loan.givenOn)}
             </a>
           </p>
-          <h2 className="mt-1 break-words font-serif text-xl tracking-tight">
+          <h2 className="mt-0.5 break-words font-serif text-lg tracking-tight sm:mt-1 sm:text-xl">
             {formatINR(loan.principal)}
           </h2>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">
             at {formatRate(loan.monthlyRate)} each month
             {canEdit && loan.borrowerRate > 0
               ? ` · they ${formatRate(loan.borrowerRate)}`
@@ -68,7 +68,7 @@ export function LoanCard({
           {showDetailsLink && (
             <Link
               href={`/records/${loan.id}`}
-              className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-green"
+              className="mt-1.5 inline-flex min-h-8 items-center text-[11px] font-semibold text-green sm:mt-2 sm:min-h-11 sm:text-sm"
             >
               View details
             </Link>
@@ -76,47 +76,49 @@ export function LoanCard({
         </div>
         {open ? (
           <div className="text-left sm:text-right">
-            <p className="font-serif text-2xl text-green">
+            <p className="font-serif text-xl text-green sm:text-2xl">
               {formatINR(loan.monthlyInterest)}
             </p>
-            <p className="text-xs uppercase tracking-[0.14em] text-muted">
+            <p className="text-[9px] uppercase tracking-[0.14em] text-muted sm:text-xs">
               each month
             </p>
             {interestDue && (
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-0.5 text-[11px] text-muted sm:mt-1 sm:text-sm">
                 Due {formatDate(interestDue.dueOn)}
               </p>
             )}
           </div>
         ) : (
-          <span className="rounded-full bg-paper px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+          <span className="rounded-full bg-paper px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-muted sm:px-3 sm:py-1.5 sm:text-xs">
             Settled
           </span>
         )}
       </div>
 
       {showDetailsLink && loan.notes && (
-        <p className="mt-3 px-4 text-sm leading-6 text-muted sm:px-5">{loan.notes}</p>
+        <p className="mt-2 px-2.5 text-[11px] leading-5 text-muted sm:mt-3 sm:px-5 sm:text-sm sm:leading-6">
+          {loan.notes}
+        </p>
       )}
 
-      <dl className="mt-4 grid grid-cols-2 gap-2 px-4 sm:px-5">
-        <div className="rounded-xl bg-paper px-3 py-2.5">
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted">Taken</dt>
-          <dd className="mt-1 font-semibold">{formatINR(loan.principal)}</dd>
+      <dl className="mt-2.5 grid grid-cols-2 gap-1.5 px-2.5 sm:mt-4 sm:gap-2 sm:px-5">
+        <div className="rounded-lg bg-paper px-2 py-1.5 sm:rounded-xl sm:px-3 sm:py-2.5">
+          <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[11px]">Taken</dt>
+          <dd className="mt-0.5 text-[11px] font-semibold sm:mt-1 sm:text-sm">{formatINR(loan.principal)}</dd>
         </div>
-        <div className="rounded-xl bg-paper px-3 py-2.5">
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted">Returned</dt>
-          <dd className="mt-1 font-semibold">{formatINR(loan.principalPaid)}</dd>
+        <div className="rounded-lg bg-paper px-2 py-1.5 sm:rounded-xl sm:px-3 sm:py-2.5">
+          <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[11px]">Returned</dt>
+          <dd className="mt-0.5 text-[11px] font-semibold sm:mt-1 sm:text-sm">{formatINR(loan.principalPaid)}</dd>
         </div>
-        <div className="rounded-xl bg-paper px-3 py-2.5">
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted">Still out</dt>
-          <dd className="mt-1 font-semibold">{formatINR(loan.outstanding)}</dd>
+        <div className="rounded-lg bg-paper px-2 py-1.5 sm:rounded-xl sm:px-3 sm:py-2.5">
+          <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[11px]">Still out</dt>
+          <dd className="mt-0.5 text-[11px] font-semibold sm:mt-1 sm:text-sm">{formatINR(loan.outstanding)}</dd>
         </div>
-        <div className="rounded-xl bg-paper px-3 py-2.5">
-          <dt className="text-[11px] uppercase tracking-[0.12em] text-muted">
+        <div className="rounded-lg bg-paper px-2 py-1.5 sm:rounded-xl sm:px-3 sm:py-2.5">
+          <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[11px]">
             {canEdit ? "Interest in" : "Interest out"}
           </dt>
-          <dd className="mt-1 font-semibold">{formatINR(loan.interestPaid)}</dd>
+          <dd className="mt-0.5 text-[11px] font-semibold sm:mt-1 sm:text-sm">{formatINR(loan.interestPaid)}</dd>
         </div>
       </dl>
 

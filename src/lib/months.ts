@@ -291,6 +291,7 @@ export function buildMonthTable(
         }),
       };
     });
+    rows.sort(compareRowsByDueDate);
     return { columns, rows };
   }
 
@@ -332,14 +333,40 @@ export function buildMonthTable(
     };
   });
 
-  rows.sort((a, b) => {
-    const aDue = a.cells.at(-1)?.due ?? 0;
-    const bDue = b.cells.at(-1)?.due ?? 0;
-    if (bDue !== aDue) return bDue - aDue;
-    return a.title.localeCompare(b.title);
-  });
+  rows.sort(compareRowsByDueDate);
 
   return { columns, rows };
+}
+
+/** Prefer this month's due date (paid or unpaid), else the next one after. */
+function sortDueOn(row: MonthRow) {
+  const current = row.cells.find((cell) => cell.current);
+  if (current?.dueOn && current.status !== "none") {
+    return current.dueOn;
+  }
+
+  let earliest: string | null = null;
+  for (const cell of row.cells) {
+    if (!cell.dueOn || cell.status === "none") continue;
+    if (current && cell.dueOn < (current.dueOn ?? "9999-99-99")) continue;
+    if (!earliest || cell.dueOn < earliest) earliest = cell.dueOn;
+  }
+  if (earliest) return earliest;
+
+  for (const cell of row.cells) {
+    if (!cell.dueOn || cell.status === "none") continue;
+    if (!earliest || cell.dueOn < earliest) earliest = cell.dueOn;
+  }
+  return earliest;
+}
+
+function compareRowsByDueDate(a: MonthRow, b: MonthRow) {
+  const aDue = sortDueOn(a);
+  const bDue = sortDueOn(b);
+  if (aDue && bDue && aDue !== bDue) return aDue.localeCompare(bDue);
+  if (aDue && !bDue) return -1;
+  if (!aDue && bDue) return 1;
+  return a.title.localeCompare(b.title);
 }
 
 export function nextBill(rows: MonthRow[]): NextBill | null {
