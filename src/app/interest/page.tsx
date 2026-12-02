@@ -53,13 +53,26 @@ export default async function InterestPage({
     if (selectedPersonId) return loan.borrowerId === selectedPersonId;
     return true;
   });
-  const open = loans.filter(
-    (loan) => isOpen(loan.outstanding) && loan.monthlyInterest >= 0.01,
-  );
+  const open = loans
+    .filter((loan) => isOpen(loan.outstanding) && loan.monthlyInterest >= 0.01)
+    .map((loan) => ({
+      loan,
+      due: nextInterestDue(loan, data.payments, data.today),
+    }))
+    .sort((a, b) => {
+      const aDue = a.due?.dueOn ?? null;
+      const bDue = b.due?.dueOn ?? null;
+      if (aDue && bDue && aDue !== bDue) return aDue.localeCompare(bDue);
+      if (aDue && !bDue) return -1;
+      if (!aDue && bDue) return 1;
+      const byName = a.loan.borrowerName.localeCompare(b.loan.borrowerName);
+      if (byName !== 0) return byName;
+      return a.loan.givenOn.localeCompare(b.loan.givenOn);
+    });
   const closed = loans.filter(
     (loan) => !isOpen(loan.outstanding) || loan.monthlyInterest < 0.01,
   );
-  const monthly = open.reduce((sum, loan) => sum + loan.monthlyInterest, 0);
+  const monthly = open.reduce((sum, item) => sum + item.loan.monthlyInterest, 0);
 
   const backHref = (() => {
     if (loanId && isUuid(loanId)) return `/records/${loanId}`;
@@ -98,9 +111,7 @@ export default async function InterestPage({
               None
             </li>
           ) : (
-            open.map((loan) => {
-              const due = nextInterestDue(loan, data.payments, data.today);
-              return (
+            open.map(({ loan, due }) => (
                 <li key={loan.id}>
                   <Link href={`/records/${loan.id}`} className={rowClass}>
                     {hideName ? (
@@ -141,8 +152,7 @@ export default async function InterestPage({
                     </span>
                   </Link>
                 </li>
-              );
-            })
+              ))
           )}
         </ul>
       </section>
