@@ -80,7 +80,8 @@ export function MonthTable({
 
   if (rows.length === 0) return null;
 
-  const col = "month-col px-1.5 py-2 text-center text-xs leading-snug sm:text-sm";
+  const col =
+    "month-col px-1 py-1.5 text-center text-[10px] leading-tight sm:px-1.5 sm:py-2 sm:text-xs sm:leading-snug md:text-sm";
 
   return (
     <div className="max-w-full overflow-hidden rounded-2xl border border-line bg-white shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
@@ -165,13 +166,15 @@ export function MonthTable({
                     key={column.key}
                     data-current={column.current ? "true" : undefined}
                     className={`${col} font-medium ${
-                      column.current ? "bg-green-soft text-ink" : "text-muted"
+                      column.current
+                        ? "month-current month-current-head"
+                        : "text-muted"
                     }`}
                   >
                     <span className="block">{column.month}</span>
                     <span className="block">{column.year}</span>
                     {column.current && (
-                      <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wide text-green sm:text-xs">
+                      <span className="mt-0.5 inline-flex items-center justify-center rounded-full bg-green px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white sm:text-[11px]">
                         Now
                       </span>
                     )}
@@ -192,7 +195,7 @@ export function MonthTable({
                     <td
                       key={`${row.key}-${viewColumns[index]?.key ?? index}`}
                       className={`${col} align-top ${
-                        viewColumns[index]?.current ? "bg-green-soft" : ""
+                        viewColumns[index]?.current ? "month-current" : ""
                       }`}
                     >
                       <Cell cell={cell} canEdit={canEdit} returnTo={returnTo} showDueDates={showDueDates} />
@@ -209,7 +212,7 @@ export function MonthTable({
                     <td
                       key={`total-${viewColumns[index]?.key ?? index}`}
                       className={`${col} align-top ${
-                        viewColumns[index]?.current ? "bg-green-soft" : ""
+                        viewColumns[index]?.current ? "month-current" : ""
                       }`}
                     >
                       <Cell cell={cell} canEdit={false} returnTo={returnTo} showDueDates={showDueDates} />
@@ -305,10 +308,10 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   if (cell.status === "paid") {
     return (
       <>
-        <span className="text-sm font-semibold text-muted line-through decoration-2">
+        <span className="text-[11px] font-semibold text-muted line-through decoration-2 sm:text-sm">
           {formatINR(cell.due)}
         </span>
-        <span className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-green">
+        <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide text-green sm:text-xs">
           Paid
         </span>
       </>
@@ -317,8 +320,8 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   if (cell.status === "partial") {
     return (
       <>
-        <span className="text-sm font-semibold">{formatINR(cell.due)}</span>
-        <span className="mt-0.5 text-xs text-muted">
+        <span className="text-[11px] font-semibold sm:text-sm">{formatINR(cell.due)}</span>
+        <span className="mt-0.5 text-[9px] text-muted sm:text-xs">
           {formatINR(cell.paid)} entered
           {showDueDates && cell.dueText ? ` · Due ${cell.dueText}` : ""}
         </span>
@@ -327,9 +330,9 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   }
   return (
     <>
-      <span className="text-sm font-semibold">{formatINR(cell.due)}</span>
+      <span className="text-[11px] font-semibold sm:text-sm">{formatINR(cell.due)}</span>
       {showDueDates && (
-        <span className="mt-0.5 text-xs text-muted">
+        <span className="mt-0.5 text-[9px] text-muted sm:text-xs">
           {cell.dueText ? `Due ${cell.dueText}` : "Due"}
         </span>
       )}
@@ -355,14 +358,21 @@ function MarkSubmit() {
       disabled={pending}
       aria-busy={pending}
       aria-label="Mark interest paid"
-      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1 rounded-full bg-green px-2 text-xs font-semibold leading-tight text-white disabled:opacity-60"
+      className="inline-flex min-h-9 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full bg-green px-1 text-[10px] font-semibold leading-tight text-white disabled:opacity-60 sm:min-h-10 sm:gap-1 sm:px-2 sm:text-xs"
     >
       {pending ? (
-        <Spinner size={14} />
+        <Spinner size={12} />
       ) : (
-        <Check size={14} strokeWidth={2.4} aria-hidden />
+        <Check size={12} strokeWidth={2.4} aria-hidden />
       )}
-      {pending ? "Saving…" : "Mark paid"}
+      {pending ? (
+        "…"
+      ) : (
+        <>
+          Mark
+          <span className="hidden sm:inline"> paid</span>
+        </>
+      )}
     </button>
   );
 }
@@ -391,14 +401,20 @@ function UnpaidSubmit() {
       disabled={pending}
       aria-busy={pending}
       aria-label="Mark interest unpaid"
-      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1 rounded-full border border-line bg-white px-2 text-xs font-semibold leading-tight text-ink disabled:opacity-60"
+      className="inline-flex min-h-9 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full border border-line bg-white px-1 text-[10px] font-semibold leading-tight text-ink disabled:opacity-60 sm:min-h-10 sm:gap-1 sm:px-2 sm:text-xs"
     >
       {pending ? (
-        <Spinner size={14} />
+        <Spinner size={12} />
       ) : (
-        <RotateCcw size={13} strokeWidth={2.4} aria-hidden />
+        <RotateCcw size={12} strokeWidth={2.4} aria-hidden />
       )}
-      {pending ? "Saving…" : "Mark unpaid"}
+      {pending ? (
+        "…"
+      ) : (
+        <>
+          Unpaid
+        </>
+      )}
     </button>
   );
 }

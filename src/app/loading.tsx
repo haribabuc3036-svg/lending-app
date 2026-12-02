@@ -1,3 +1,5 @@
+import { PageLoader } from "@/components/spinner";
+
 export default function Loading() {
-  return null;
+  return <PageLoader />;
 }

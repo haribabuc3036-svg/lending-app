@@ -21,6 +21,7 @@
   --color-line: var(--line);
   --color-green: var(--green);
   --color-green-deep: var(--green-deep);
+  --color-green-soft: #e7f3ee;
   --color-copper: var(--copper);
   --color-copper-soft: var(--copper-soft);
   --color-danger: var(--danger);
@@ -102,25 +103,50 @@ dialog::backdrop {
 }
 
 .month-table {
-  width: max(100%, calc(var(--cols) * 100cqw / 3));
+  /* Person + 3 month columns on small screens */
+  width: max(100%, calc(var(--cols) * 100cqw / 4));
   table-layout: fixed;
   border-collapse: collapse;
 }
 
 .month-col {
-  width: calc(100cqw / 3);
-  max-width: calc(100cqw / 3);
+  width: calc(100cqw / 4);
+  max-width: calc(100cqw / 4);
   overflow-wrap: anywhere;
+}
+
+.month-table th.sticky,
+.month-table td.sticky {
+  width: calc(100cqw / 4);
+  max-width: calc(100cqw / 4);
+}
+
+.month-current {
+  background: linear-gradient(180deg, #d9efe4 0%, #e7f3ee 48%, #eef7f2 100%);
+  border-left: 2px solid var(--green);
+  border-right: 2px solid var(--green);
+}
+
+.month-current-head {
+  color: var(--green-deep);
+  font-weight: 700;
+  border-top: 2px solid var(--green);
+}
+
+.month-table tfoot .month-current {
+  border-bottom: 2px solid var(--green);
 }
 
 @media (min-width: 640px) {
   .month-table {
-    width: max(100%, calc(var(--cols) * 100cqw / 4));
+    width: max(100%, calc(var(--cols) * 100cqw / 5));
   }
 
-  .month-col {
-    width: calc(100cqw / 4);
-    max-width: calc(100cqw / 4);
+  .month-col,
+  .month-table th.sticky,
+  .month-table td.sticky {
+    width: calc(100cqw / 5);
+    max-width: calc(100cqw / 5);
   }
 }
 
@@ -138,6 +164,16 @@ dialog::backdrop {
 .filter-active-dot {
   display: inline-block;
   animation: filter-active-dot 0.9s step-end infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 0.8s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
