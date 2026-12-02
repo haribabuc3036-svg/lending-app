@@ -26,7 +26,7 @@ export function PersonEditor({
 
   return (
     <details className="mt-3">
-      <summary className="min-h-11 cursor-pointer text-sm font-medium text-green">
+      <summary className="min-h-9 cursor-pointer text-[11px] font-medium sm:text-xs text-green">
         Edit name and phone
       </summary>
       <form action={action} className="mt-3 max-w-md space-y-3">

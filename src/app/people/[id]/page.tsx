@@ -89,22 +89,22 @@ export default async function PersonPage({
         <ScrollToHash />
         <Link
           href="/"
-          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-green sm:min-h-10 sm:text-sm"
+          className="inline-flex min-h-8 items-center gap-1 text-[11px] font-semibold text-green sm:min-h-9 sm:text-xs"
         >
-          <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
+          <ArrowLeft size={14} strokeWidth={2.2} aria-hidden />
           Home
         </Link>
-        <div className="mt-3 flex items-start gap-2 sm:gap-3">
-          <Initials name={borrower.name} className="h-9 w-9 text-[10px] sm:h-12 sm:w-12 sm:text-sm" />
+        <div className="mt-3 flex items-start gap-2">
+          <Initials name={borrower.name} className="h-8 w-8 text-[10px] sm:h-9 sm:w-9 sm:text-[11px]" />
           <div className="min-w-0">
-            <h1 className="break-words font-serif text-xl tracking-tight sm:text-2xl">
+            <h1 className="break-words font-serif text-lg tracking-tight sm:text-xl">
               {borrower.name}
             </h1>
             {borrower.phone && (
-              <p className="mt-1 text-muted">{borrower.phone}</p>
+              <p className="mt-1 text-[11px] text-muted sm:text-xs">{borrower.phone}</p>
             )}
             {borrower.notes && (
-              <p className="mt-1.5 max-w-xl text-[11px] leading-5 sm:mt-2 sm:text-sm sm:leading-6">{borrower.notes}</p>
+              <p className="mt-1.5 max-w-xl text-[11px] leading-5 sm:text-xs sm:leading-5">{borrower.notes}</p>
             )}
             {canEdit && (
               <PersonEditor
@@ -195,7 +195,7 @@ export default async function PersonPage({
               action={deletePerson}
               fields={{ id: borrower.id }}
               message={`Delete ${borrower.name} and every record?`}
-              className="inline-flex min-h-9 w-full items-center justify-center rounded-full border border-line bg-white px-3 text-[11px] font-medium text-muted hover:border-danger hover:text-danger sm:min-h-11 sm:px-4 sm:text-sm"
+              className="inline-flex min-h-9 w-full items-center justify-center rounded-full border border-line bg-white px-3 text-[11px] font-medium text-muted hover:border-danger hover:text-danger sm:min-h-10 sm:text-xs"
             >
               Delete {borrower.name}
             </ConfirmButton>

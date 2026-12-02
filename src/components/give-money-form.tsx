@@ -42,7 +42,7 @@ export function GiveMoneyForm({
     >
       <div className="flex items-center gap-2.5 border-b border-line px-4 py-3.5">
         <IconWell icon={PlusCircle} tone="soft" size="sm" />
-        <h2 className="break-words font-serif text-lg tracking-tight">
+        <h2 className="break-words font-serif text-sm tracking-tight sm:text-base">
           {locked ? locked.name : "Add new entry"}
         </h2>
       </div>
@@ -158,7 +158,7 @@ export function GiveMoneyForm({
             ).map(([value, label]) => (
               <label
                 key={value}
-                className={`flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-sm font-semibold ${
+                className={`flex min-h-9 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-[11px] font-semibold sm:text-xs ${
                   placement === value
                     ? "border-green bg-green text-white"
                     : "border-line bg-white text-ink"

@@ -29,7 +29,7 @@ export function PageLoader({ label = "Loading…" }: { label?: string }) {
       <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-green/10 text-green shadow-[0_10px_24px_-16px_rgba(14,107,79,0.55)]">
         <Spinner size={22} />
       </span>
-      <p className="text-sm text-muted">{label}</p>
+      <p className="text-[11px] text-muted sm:text-xs">{label}</p>
       <span className="sr-only">{label}</span>
     </div>
   );

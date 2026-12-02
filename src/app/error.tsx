@@ -22,9 +22,9 @@ export default function Error({
       <h1 className="mt-4 font-serif text-3xl tracking-tight">
         The ledger could not open
       </h1>
-      <p className="mt-3 text-sm text-muted">{error.message}</p>
+      <p className="mt-3 text-[11px] text-muted sm:text-xs">{error.message}</p>
       <button
-        className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-green px-5 text-sm font-semibold text-white disabled:opacity-60"
+        className="mt-6 inline-flex min-h-9 items-center justify-center gap-2 rounded-full bg-green px-5 text-[11px] font-semibold sm:text-xs text-white disabled:opacity-60"
         disabled={pending}
         aria-busy={pending}
         onClick={() => start(() => reset())}

@@ -89,11 +89,11 @@ export function MonthTable({
           <div
             role="group"
             aria-label="Record filters"
-            className="relative grid min-h-9 w-full grid-cols-2 rounded-full border border-line bg-paper p-0.5 sm:min-h-11 sm:p-1"
+            className="relative grid min-h-8 w-full grid-cols-2 rounded-full border border-line bg-paper p-0.5 sm:min-h-9"
           >
             <span
               aria-hidden
-              className={`pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.25rem)] rounded-full bg-green shadow-[0_8px_16px_-12px_rgba(14,107,79,0.9)] transition-transform duration-300 ease-out sm:inset-y-1 sm:left-1 ${
+              className={`pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-0.25rem)] rounded-full bg-green shadow-[0_8px_16px_-12px_rgba(14,107,79,0.9)] transition-transform duration-300 ease-out ${
                 filter === "all" ? "translate-x-full" : "translate-x-0"
               }`}
             />
@@ -110,7 +110,7 @@ export function MonthTable({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setFilter(id)}
-                  className={`relative z-[1] inline-flex min-h-8 touch-manipulation items-center justify-center gap-1 rounded-full px-2 text-[11px] font-semibold transition-colors duration-300 sm:min-h-9 sm:gap-1.5 sm:px-3 sm:text-sm ${
+                  className={`relative z-[1] inline-flex min-h-7 touch-manipulation items-center justify-center gap-1 rounded-full px-2 text-[10px] font-semibold transition-colors duration-300 sm:min-h-8 sm:text-[11px] ${
                     selected ? "text-white" : "text-muted"
                   }`}
                 >
@@ -132,15 +132,15 @@ export function MonthTable({
         </div>
       )}
       {viewRows.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-muted">No records in this filter.</p>
+        <p className="px-3 pb-3 text-[11px] text-muted sm:text-xs">No records in this filter.</p>
       ) : viewColumns.length === 0 ? (
         activeFilter === "active" ? (
-          <p className="px-4 pb-4 text-sm text-muted">Nothing left to collect in these months.</p>
+          <p className="px-3 pb-3 text-[11px] text-muted sm:text-xs">Nothing left to collect in these months.</p>
         ) : (
           <ul className="divide-y divide-line border-t border-line">
             {viewRows.map((row) => (
-              <li key={row.key} className="px-4 py-3.5">
-                <Link href={row.href} className="block text-sm font-semibold">
+              <li key={row.key} className="px-3 py-2.5">
+                <Link href={row.href} className="block text-[11px] font-semibold sm:text-xs">
                   <NameCell row={row} />
                 </Link>
               </li>

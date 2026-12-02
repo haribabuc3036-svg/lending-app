@@ -59,7 +59,7 @@ export function PlacementForm({
       <button
         type="button"
         onClick={startEditing}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-green"
+        className="inline-flex min-h-9 items-center gap-2 text-[11px] font-semibold sm:text-xs text-green"
       >
         <IconWell icon={MapPinned} tone="soft" size="sm" />
         Add where this money went
@@ -70,7 +70,7 @@ export function PlacementForm({
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <h2 className="flex items-center gap-2 text-[11px] font-semibold sm:text-xs">
           <IconWell icon={MapPinned} tone="soft" size="sm" />
           Where this money went
         </h2>
@@ -78,7 +78,7 @@ export function PlacementForm({
           <button
             type="button"
             onClick={startEditing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-green hover:bg-green/10"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold sm:text-xs text-green hover:bg-green/10"
           >
             <NotebookPen size={15} strokeWidth={2.2} aria-hidden />
             Edit
@@ -87,7 +87,7 @@ export function PlacementForm({
       </div>
 
       {!editing && (
-        <div className="space-y-1.5 px-4 py-3 text-sm">
+        <div className="space-y-1.5 px-3 py-2.5 text-[11px] sm:text-xs">
           {where && <p className="font-medium">{where}</p>}
           {borrowerRate > 0 && (
             <p className="text-muted">{formatRate(borrowerRate)} each month</p>
@@ -110,7 +110,7 @@ export function PlacementForm({
               ).map(([value, label]) => (
                 <label
                   key={value}
-                  className={`flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-sm font-semibold ${
+                  className={`flex min-h-9 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-[11px] font-semibold sm:text-xs ${
                     choice === value
                       ? "border-green bg-green text-white"
                       : "border-line bg-white text-ink"

@@ -11,7 +11,7 @@ function DeleteSubmit() {
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className="inline-flex min-h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-danger px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-danger px-4 py-3 text-[11px] font-semibold sm:text-xs text-white disabled:opacity-60"
     >
       {pending ? <PendingLabel>Deleting…</PendingLabel> : "Delete"}
     </button>
@@ -55,14 +55,14 @@ export function ConfirmButton({
           {Object.entries(fields).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <h2 id={titleId} className="font-serif text-2xl tracking-tight">
+          <h2 id={titleId} className="font-serif text-xl tracking-tight sm:text-2xl">
             Confirm
           </h2>
-          <p className="text-sm leading-6 text-muted">{message}</p>
+          <p className="text-[11px] leading-5 sm:text-xs sm:leading-5 text-muted">{message}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              className="inline-flex min-h-12 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink"
+              className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-[11px] font-semibold sm:text-xs text-ink"
               onClick={() => dialogRef.current?.close()}
             >
               Keep it

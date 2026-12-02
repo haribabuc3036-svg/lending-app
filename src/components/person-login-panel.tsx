@@ -31,7 +31,7 @@ export function PersonLoginPanel({
   if (!open) {
     if (!canCreateLogin) {
       return (
-        <p className="text-sm text-muted">
+        <p className="text-[11px] text-muted sm:text-xs">
           <Link href="/logins" className="font-semibold text-green">
             Set your admin login
           </Link>{" "}
@@ -44,7 +44,7 @@ export function PersonLoginPanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold text-green shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]"
+        className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-[11px] font-semibold sm:text-xs text-green shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]"
       >
         <IconWell icon={KeyRound} tone="soft" size="sm" />
         {hasLogin ? "Edit login" : "Add login"}
@@ -58,14 +58,14 @@ export function PersonLoginPanel({
       className="scroll-mt-24 rounded-2xl border border-line bg-card p-4 shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-serif text-base tracking-tight">
+        <h2 className="flex items-center gap-2 font-serif text-sm tracking-tight sm:text-base">
           <KeyRound size={16} className="text-green" aria-hidden />
           Login
         </h2>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-semibold text-muted hover:bg-line/40"
+          className="inline-flex min-h-9 items-center rounded-full px-3 text-[11px] font-semibold sm:text-xs text-muted hover:bg-line/40"
         >
           Close
         </button>

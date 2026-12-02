@@ -75,12 +75,12 @@ export default async function InterestPage({
     "flex min-h-9 items-center gap-2 px-2.5 py-2 text-[11px] active:bg-paper/70 sm:min-h-10 sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-xs";
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className="space-y-3 sm:space-y-4">
       <Link
         href={backHref}
-        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-green sm:min-h-10 sm:text-sm"
+        className="inline-flex min-h-8 items-center gap-1 text-[11px] font-semibold text-green sm:min-h-9 sm:text-xs"
       >
-        <ArrowLeft size={15} strokeWidth={2.2} aria-hidden />
+        <ArrowLeft size={14} strokeWidth={2.2} aria-hidden />
         Back
       </Link>
 
@@ -94,7 +94,7 @@ export default async function InterestPage({
         <SectionTitle icon={Percent}>Open</SectionTitle>
         <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
           {open.length === 0 ? (
-            <li className="px-2.5 py-2 text-[11px] text-muted sm:px-4 sm:py-3.5 sm:text-sm">
+            <li className="px-2.5 py-2 text-[11px] text-muted sm:text-xs">
               None
             </li>
           ) : (
@@ -108,7 +108,7 @@ export default async function InterestPage({
                     ) : (
                       <Initials
                         name={loan.borrowerName}
-                        className="h-7 w-7 text-[10px] sm:h-9 sm:w-9 sm:text-xs"
+                        className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-[11px]"
                       />
                     )}
                     <span className="min-w-0 flex-1">
@@ -121,7 +121,7 @@ export default async function InterestPage({
                         className={
                           hideName
                             ? "font-medium"
-                            : "text-[10px] text-muted sm:text-xs"
+                            : "text-[10px] text-muted sm:text-[11px]"
                         }
                       >
                         {formatDate(loan.givenOn)}
@@ -131,7 +131,7 @@ export default async function InterestPage({
                       <span className="block font-semibold">
                         {formatINR(loan.monthlyInterest)}
                       </span>
-                      <span className="block text-[10px] text-muted sm:text-xs">
+                      <span className="block text-[10px] text-muted sm:text-[11px]">
                         {formatRate(loan.monthlyRate)}
                         {showBorrowerRate && loan.borrowerRate > 0
                           ? ` · they ${formatRate(loan.borrowerRate)}`
@@ -159,7 +159,7 @@ export default async function InterestPage({
                   ) : (
                     <Initials
                       name={loan.borrowerName}
-                      className="h-7 w-7 text-[10px] sm:h-9 sm:w-9 sm:text-xs"
+                      className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-[11px]"
                     />
                   )}
                   <span className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ export default async function InterestPage({
                       className={
                         hideName
                           ? "font-medium"
-                          : "text-[10px] text-muted sm:text-xs"
+                          : "text-[10px] text-muted sm:text-[11px]"
                       }
                     >
                       {formatDate(loan.givenOn)}

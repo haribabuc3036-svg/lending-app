@@ -27,7 +27,7 @@ export function Notice({
   if (errorMessage) {
     return (
       <p
-        className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-danger sm:gap-2.5 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm"
+        className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-danger sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-xs"
         role="alert"
       >
         <AlertCircle size={15} className="mt-0.5 shrink-0 sm:h-[18px] sm:w-[18px]" aria-hidden />
@@ -41,7 +41,7 @@ export function Notice({
 
   return (
     <p
-      className="flex items-start gap-2 rounded-xl border border-green/20 bg-[#eef7f2] px-2.5 py-2 text-[11px] text-green sm:gap-2.5 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm"
+      className="flex items-start gap-2 rounded-xl border border-green/20 bg-[#eef7f2] px-2.5 py-2 text-[11px] text-green sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-xs"
       role="status"
     >
       <CheckCircle2 size={15} className="mt-0.5 shrink-0 sm:h-[18px] sm:w-[18px]" aria-hidden />

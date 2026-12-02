@@ -40,7 +40,7 @@ export function LoanEditor({
 
   return (
     <details className="mt-4">
-      <summary className="min-h-11 cursor-pointer text-sm font-medium text-green">
+      <summary className="min-h-9 cursor-pointer text-[11px] font-medium sm:text-xs text-green">
         Edit this record
       </summary>
       <form action={action} className="mt-3 space-y-3">
@@ -98,7 +98,7 @@ export function LoanEditor({
             ).map(([value, label]) => (
               <label
                 key={value}
-                className={`flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-sm font-semibold ${
+                className={`flex min-h-9 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-3 text-[11px] font-semibold sm:text-xs ${
                   where === value
                     ? "border-green bg-green text-white"
                     : "border-line bg-white text-ink"

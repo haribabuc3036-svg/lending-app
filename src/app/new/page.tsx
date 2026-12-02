@@ -32,7 +32,7 @@ export default async function NewEntryPage({
       <div className="space-y-4">
         <Link
           href={back}
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+          className="inline-flex min-h-10 items-center gap-1.5 text-[11px] font-semibold sm:text-xs text-green"
         >
           <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
           {locked ? locked.name : "Home"}

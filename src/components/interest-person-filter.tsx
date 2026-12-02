@@ -22,7 +22,7 @@ export function InterestPersonFilter({
           const value = event.target.value;
           router.push(value ? `/interest?person=${value}` : "/interest");
         }}
-        className="w-full min-h-10 rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-green sm:min-h-11"
+        className="w-full min-h-9 rounded-xl border border-line bg-white px-3 py-2 text-[13px] text-ink outline-none transition focus:border-green sm:min-h-10 sm:text-sm"
         aria-label="Filter interest by person"
       >
         <option value="">All people</option>

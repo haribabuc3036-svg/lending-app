@@ -58,26 +58,26 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const dues = upcomingDues(data.loans, data.payments, data.today);
 
   return (
-    <div className="space-y-3 sm:space-y-5">
+    <div className="space-y-3 sm:space-y-4">
       <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
       <div className="grid grid-cols-2 gap-2">
         <Link
           href="/new"
-          className="inline-flex min-h-10 touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 py-2 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(14,107,79,0.85)] transition hover:bg-green-deep sm:min-h-11"
+          className="inline-flex min-h-9 touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 py-2 text-xs font-semibold text-white shadow-[0_10px_22px_-12px_rgba(14,107,79,0.85)] transition hover:bg-green-deep sm:min-h-10 sm:text-sm"
         >
-          <Plus size={16} strokeWidth={2.2} aria-hidden />
+          <Plus size={15} strokeWidth={2.2} aria-hidden />
           <span className="truncate">Add entry</span>
         </Link>
         <Link
           href="/interest"
-          className="inline-flex min-h-10 touch-manipulation items-center justify-center gap-1.5 rounded-full border border-green bg-white px-3 py-2 text-sm font-semibold text-green transition hover:bg-green/5 sm:min-h-11"
+          className="inline-flex min-h-9 touch-manipulation items-center justify-center gap-1.5 rounded-full border border-green bg-white px-3 py-2 text-xs font-semibold text-green transition hover:bg-green/5 sm:min-h-10 sm:text-sm"
         >
-          <Percent size={16} strokeWidth={2.2} aria-hidden />
+          <Percent size={15} strokeWidth={2.2} aria-hidden />
           <span className="truncate">Interest</span>
         </Link>
       </div>
       {data.people.length === 0 ? (
-        <p className="text-[11px] text-muted sm:text-sm">No records yet.</p>
+        <p className="text-[11px] text-muted sm:text-xs">No records yet.</p>
       ) : (
         <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-start">
           <div className="w-full shrink-0 min-[640px]:w-52">
@@ -111,7 +111,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <section id="people">
         <SectionTitle icon={Users}>People</SectionTitle>
         {data.people.length === 0 ? (
-          <p className="mt-1.5 text-[11px] text-muted sm:mt-2 sm:text-sm">None yet.</p>
+          <p className="mt-1.5 text-[11px] text-muted sm:text-xs">None yet.</p>
         ) : (
           <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
             {data.people.map((person) => {
@@ -121,7 +121,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 data.today,
               );
               return (
-                <li key={person.id} className="px-3 py-2.5 sm:px-3.5 sm:py-3">
+                <li key={person.id} className="px-2.5 py-2 sm:px-3 sm:py-2.5">
                   <Link
                     href={`/people/${person.id}`}
                     className="flex min-h-9 items-center gap-2 text-[11px] active:opacity-80 sm:min-h-10 sm:gap-2.5 sm:text-xs"
@@ -153,7 +153,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <section id="payments">
         <SectionTitle icon={CircleDollarSign}>Payments</SectionTitle>
         {data.payments.length === 0 ? (
-          <p className="mt-1.5 text-[11px] text-muted sm:mt-2 sm:text-sm">None yet.</p>
+          <p className="mt-1.5 text-[11px] text-muted sm:text-xs">None yet.</p>
         ) : (
           <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
             {data.payments.map((payment) => {
@@ -171,7 +171,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     />
                     <span className="min-w-0 flex-1 truncate">
                       <span className="font-medium">{payment.borrowerName}</span>
-                      <span className="block text-[10px] text-muted sm:text-xs">
+                      <span className="block text-[10px] text-muted sm:text-[11px]">
                         {paymentLabel(payment.kind)} · {formatDate(payment.paidOn)}
                       </span>
                     </span>
@@ -197,7 +197,7 @@ async function BorrowerHome({
   error?: string;
 }) {
   if (!borrowerId) {
-    return <p className="text-sm text-muted">No records.</p>;
+    return <p className="text-[11px] text-muted sm:text-xs">No records.</p>;
   }
 
   let ledger: Awaited<ReturnType<typeof getPersonLedger>>;
@@ -207,7 +207,7 @@ async function BorrowerHome({
     return <DbError message={safeErrorMessage(err)} />;
   }
   if (!ledger?.summary) {
-    return <p className="text-sm text-muted">No records.</p>;
+    return <p className="text-[11px] text-muted sm:text-xs">No records.</p>;
   }
 
   const { borrower, summary, loans, payments, today } = ledger;
@@ -218,17 +218,17 @@ async function BorrowerHome({
   const dues = upcomingDues(loans, payments, today);
 
   return (
-    <div className="space-y-3 sm:space-y-5">
-      <div className="flex items-center gap-2 sm:gap-3">
-        <Initials name={borrower.name} className="h-9 w-9 text-[10px] sm:h-11 sm:w-11 sm:text-sm" />
-        <h1 className="min-w-0 flex-1 truncate font-serif text-xl tracking-tight sm:text-2xl">
+    <div className="space-y-3 sm:space-y-4">
+      <div className="flex items-center gap-2">
+        <Initials name={borrower.name} className="h-8 w-8 text-[10px] sm:h-9 sm:w-9 sm:text-[11px]" />
+        <h1 className="min-w-0 flex-1 truncate font-serif text-lg tracking-tight sm:text-xl">
           {borrower.name}
         </h1>
         <Link
           href="/interest"
-          className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-green bg-white px-2.5 text-[11px] font-semibold text-green sm:min-h-10 sm:gap-1.5 sm:px-3.5 sm:text-sm"
+          className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-green bg-white px-2.5 text-[11px] font-semibold text-green sm:min-h-9 sm:text-xs"
         >
-          <Percent size={13} strokeWidth={2.2} aria-hidden />
+          <Percent size={12} strokeWidth={2.2} aria-hidden />
           Interest
         </Link>
       </div>

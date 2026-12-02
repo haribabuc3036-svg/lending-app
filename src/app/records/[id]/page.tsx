@@ -81,19 +81,19 @@ export default async function RecordPage({
   const where = placementLabel(loan.placement, loan.placementName);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <ScrollToHash />
       <Link
         href={back}
-        className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-green sm:min-h-10 sm:text-sm"
+        className="inline-flex min-h-8 items-center gap-1 text-[11px] font-semibold text-green sm:min-h-9 sm:text-xs"
       >
-        <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
+        <ArrowLeft size={14} strokeWidth={2.2} aria-hidden />
         {canEdit ? loan.borrowerName : "Home"}
       </Link>
 
       <div>
-        <p className="text-[11px] text-muted sm:text-sm">{formatDate(loan.givenOn)}</p>
-        <h1 className="mt-0.5 break-words font-serif text-xl tracking-tight sm:mt-1 sm:text-2xl">
+        <p className="text-[11px] text-muted sm:text-xs">{formatDate(loan.givenOn)}</p>
+        <h1 className="mt-0.5 break-words font-serif text-lg tracking-tight sm:text-xl">
           {partial ? (
             <span className="text-muted line-through decoration-2">
               {formatINR(loan.principal)}
@@ -103,15 +103,15 @@ export default async function RecordPage({
           )}
         </h1>
         {partial && (
-          <p className="font-serif text-base sm:text-lg">{formatINR(loan.outstanding)} left</p>
+          <p className="font-serif text-sm sm:text-base">{formatINR(loan.outstanding)} left</p>
         )}
-        <p className="mt-1 text-[11px] text-muted sm:text-sm">
+        <p className="mt-1 text-[11px] text-muted sm:text-xs">
           {formatRate(loan.monthlyRate)} each month
           {canEdit && loan.borrowerRate > 0
             ? ` · they ${formatRate(loan.borrowerRate)}`
             : ""}
         </p>
-        {canEdit && where && <p className="mt-1 text-[11px] text-muted sm:text-sm">{where}</p>}
+        {canEdit && where && <p className="mt-1 text-[11px] text-muted sm:text-xs">{where}</p>}
       </div>
 
       <Notice notice={firstQuery(query.notice)} error={firstQuery(query.error)} />
@@ -128,8 +128,8 @@ export default async function RecordPage({
         }
         extras={
           canEdit && loan.borrowerMonthlyInterest >= 0.01 ? (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/75">
-              <ArrowUpRight size={13} strokeWidth={2.2} aria-hidden />
+            <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-white/75 sm:text-[11px]">
+              <ArrowUpRight size={12} strokeWidth={2.2} aria-hidden />
               They get {formatINR(loan.borrowerMonthlyInterest)} each month
             </p>
           ) : null

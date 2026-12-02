@@ -53,7 +53,7 @@ export function PaymentForm({
           ).map(([value, label]) => (
             <label
               key={value}
-              className={`flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-2 py-2 text-center text-xs font-semibold sm:text-sm ${
+              className={`flex min-h-9 cursor-pointer touch-manipulation items-center justify-center rounded-full border px-2 py-2 text-center text-[11px] font-semibold sm:text-xs ${
                 kind === value
                   ? "border-green bg-green text-white"
                   : "border-line bg-white text-ink"

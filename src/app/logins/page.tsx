@@ -32,20 +32,20 @@ export default async function LoginsPage({
     <div className="mx-auto min-w-0 max-w-lg space-y-5">
       <Link
         href="/"
-        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-green"
+        className="inline-flex min-h-10 items-center gap-1.5 text-[11px] font-semibold sm:text-xs text-green"
       >
         <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
         Home
       </Link>
       <div className="flex items-center gap-3">
         <IconWell icon={KeyRound} tone="soft" size="lg" />
-        <h1 className="font-serif text-2xl tracking-tight">Logins</h1>
+        <h1 className="font-serif text-xl tracking-tight sm:text-2xl">Logins</h1>
       </div>
       <Notice notice={firstQuery(params.notice)} error={firstQuery(params.error)} />
 
       {!adminReady ? (
         <section className="rounded-2xl border border-line bg-card p-4 shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:p-5">
-          <h2 className="flex items-center gap-2 font-serif text-lg tracking-tight">
+          <h2 className="flex items-center gap-2 font-serif text-sm tracking-tight sm:text-base">
             <ShieldCheck size={18} className="text-green" aria-hidden />
             Your admin login
           </h2>
@@ -55,14 +55,14 @@ export default async function LoginsPage({
         <section>
           <SectionTitle icon={UserRound}>People</SectionTitle>
           {people.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">Add a person on the overview first.</p>
+            <p className="mt-2 text-[11px] text-muted sm:text-xs">Add a person on the overview first.</p>
           ) : (
             <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)]">
               {people.map((person) => (
                 <li key={person.id}>
                   <Link
                     href={`/people/${person.id}#login`}
-                    className="flex min-h-12 items-center gap-3 px-3.5 py-3 text-sm active:bg-paper/70"
+                    className="flex min-h-9 items-center gap-2.5 px-2.5 py-2 text-[11px] active:bg-paper/70 sm:min-h-10 sm:text-xs"
                   >
                     <Initials name={person.name} />
                     <span className="min-w-0 flex-1">
