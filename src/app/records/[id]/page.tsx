@@ -168,6 +168,7 @@ export default async function RecordPage({
           rows={months.rows}
           nameLabel="Record"
           canEdit={canEdit}
+          showDetailsLink={false}
           returnTo={`${here}#months`}
         />
       </section>

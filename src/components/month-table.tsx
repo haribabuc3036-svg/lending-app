@@ -35,6 +35,7 @@ export function MonthTable({
   returnTo = "/?notice=payment#months",
   showDueDates = true,
   showFilters = true,
+  showDetailsLink = true,
 }: {
   columns: MonthColumn[];
   rows: MonthRow[];
@@ -44,6 +45,7 @@ export function MonthTable({
   returnTo?: string;
   showDueDates?: boolean;
   showFilters?: boolean;
+  showDetailsLink?: boolean;
 }) {
   const [filter, setFilter] = useState<Filter>("active");
   const scroller = useRef<HTMLDivElement>(null);
@@ -185,12 +187,14 @@ export function MonthTable({
                   <th className={`${nameCol} bg-white align-top font-semibold`}>
                     <div className="py-0.5 pr-1">
                       <NameCell row={row} />
-                      <Link
-                        href={row.href}
-                        className="mt-0.5 inline-flex min-h-6 items-center text-[11px] font-semibold text-green sm:text-xs"
-                      >
-                        View details
-                      </Link>
+                      {showDetailsLink && (
+                        <Link
+                          href={row.href}
+                          className="mt-0.5 inline-flex min-h-6 items-center text-[11px] font-semibold text-green sm:text-xs"
+                        >
+                          View details
+                        </Link>
+                      )}
                     </div>
                   </th>
                   {row.cells.map((cell, index) => (
