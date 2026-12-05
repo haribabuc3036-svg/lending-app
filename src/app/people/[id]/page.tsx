@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Plus } from "lucide-react";
-import { deletePerson } from "@/app/actions";
-import { ConfirmButton } from "@/components/confirm-button";
 import { DbError, NeonSetup } from "@/components/neon-setup";
 import { Initials } from "@/components/icons";
 import { Notice } from "@/components/notice";
-import { PersonEditor } from "@/components/person-editor";
+import { DeletePersonButton, PersonEditor } from "@/components/person-editor";
 import { PersonLoginPanel } from "@/components/person-login-panel";
 import { DuesList } from "@/components/dues-list";
 import { MonthTable } from "@/components/month-table";
@@ -82,7 +80,7 @@ export default async function PersonPage({
   const { borrower, summary, loans, payments, today } = ledger;
   if (!summary) notFound();
   const months = buildMonthTable(loans, payments, today, "loan");
-  const bill = nextBill(months.rows);
+  const bill = nextBill(months.rows, today);
 
   return (
       <div>
@@ -97,22 +95,27 @@ export default async function PersonPage({
         <div className="mt-3 flex items-start gap-2">
           <Initials name={borrower.name} className="h-8 w-8 text-[10px] sm:h-9 sm:w-9 sm:text-[11px]" />
           <div className="min-w-0">
-            <h1 className="break-words font-serif text-lg tracking-tight sm:text-xl">
-              {borrower.name}
-            </h1>
-            {borrower.phone && (
-              <p className="mt-1 text-[11px] text-muted sm:text-xs">{borrower.phone}</p>
-            )}
-            {borrower.notes && (
-              <p className="mt-1.5 max-w-xl text-[11px] leading-5 sm:text-xs sm:leading-5">{borrower.notes}</p>
-            )}
-            {canEdit && (
+            {canEdit ? (
               <PersonEditor
                 id={borrower.id}
                 name={borrower.name}
                 phone={borrower.phone}
                 notes={borrower.notes}
               />
+            ) : (
+              <>
+                <h1 className="break-words font-serif text-lg tracking-tight sm:text-xl">
+                  {borrower.name}
+                </h1>
+                {borrower.phone && (
+                  <p className="mt-1 text-[11px] text-muted sm:text-xs">{borrower.phone}</p>
+                )}
+                {borrower.notes && (
+                  <p className="mt-1.5 max-w-xl text-[11px] leading-5 sm:text-xs sm:leading-5">
+                    {borrower.notes}
+                  </p>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -191,14 +194,7 @@ export default async function PersonPage({
               }
             />
 
-            <ConfirmButton
-              action={deletePerson}
-              fields={{ id: borrower.id }}
-              message={`Delete ${borrower.name} and every record?`}
-              className="inline-flex min-h-9 w-full items-center justify-center rounded-full border border-line bg-white px-3 text-[11px] font-medium text-muted hover:border-danger hover:text-danger sm:min-h-10 sm:text-xs"
-            >
-              Delete {borrower.name}
-            </ConfirmButton>
+            <DeletePersonButton id={borrower.id} name={borrower.name} />
           </div>
         )}
       </div>

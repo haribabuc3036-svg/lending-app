@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useActionState } from "react";
 import { PlusCircle } from "lucide-react";
 import { giveMoney, type ActionState } from "@/app/actions";
+import { isNextRedirect, useBackgroundSave } from "@/components/background-save";
 import { IconWell } from "@/components/icons";
-import { PendingLabel } from "@/components/spinner";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
+import { formatINR } from "@/lib/format";
 
 type PersonOption = { id: string; name: string; phone: string | null };
 
@@ -21,7 +21,8 @@ export function GiveMoneyForm({
   today: string;
   locked?: { id: string; name: string };
 }) {
-  const [state, action, pending] = useActionState(giveMoney, initialState);
+  const { error, run } = useBackgroundSave();
+  const [receipt, setReceipt] = useState<string | null>(null);
   const [choice, setChoice] = useState(people.length === 0 ? "new" : "");
   const [principal, setPrincipal] = useState("");
   const [rate, setRate] = useState("");
@@ -46,7 +47,28 @@ export function GiveMoneyForm({
           {locked ? locked.name : "Add new entry"}
         </h2>
       </div>
-      <form action={action} className="space-y-4 px-4 py-4 sm:px-5" autoComplete="off">
+      {receipt ? (
+        <p className="px-4 py-4 text-[11px] text-muted sm:px-5 sm:text-xs">{receipt}</p>
+      ) : null}
+      <form
+        className={`space-y-4 px-4 py-4 sm:px-5 ${receipt ? "hidden" : ""}`}
+        autoComplete="off"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          if (!form.reportValidity()) return;
+          const selected = people.find((person) => person.id === choice);
+          const who = locked?.name || selected?.name || name.trim() || "them";
+          setReceipt(`Saving ${formatINR(Number(principal))} for ${who}…`);
+          try {
+            const ok = await run(() => giveMoney(initialState, new FormData(form)));
+            if (!ok) setReceipt(null);
+          } catch (caught) {
+            if (isNextRedirect(caught)) throw caught;
+            setReceipt(null);
+          }
+        }}
+      >
         {locked ? (
           <input type="hidden" name="borrowerId" value={locked.id} />
         ) : people.length === 0 ? (
@@ -215,14 +237,12 @@ export function GiveMoneyForm({
             className={inputClass}
           />
         </label>
-        {state.error && (
+        {error && (
           <p className={errorText} role="alert">
-            {state.error}
+            {error}
           </p>
         )}
-        <button className={primaryButton} disabled={pending} aria-busy={pending}>
-          {pending ? <PendingLabel>Saving…</PendingLabel> : "Save this amount"}
-        </button>
+        <button className={primaryButton}>Save this amount</button>
       </form>
     </section>
   );

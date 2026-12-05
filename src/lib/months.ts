@@ -369,26 +369,31 @@ function compareRowsByDueDate(a: MonthRow, b: MonthRow) {
   return a.title.localeCompare(b.title);
 }
 
-export function nextBill(rows: MonthRow[]): NextBill | null {
+export function nextBill(rows: MonthRow[], today: string): NextBill | null {
   if (rows.length === 0) return null;
-  const count = rows[0]?.cells.length ?? 0;
-  for (let index = 0; index < count; index += 1) {
-    const open = rows
-      .map((row) => row.cells[index])
-      .filter((cell) => cell && (cell.status === "due" || cell.status === "partial"));
-    const amount = rupees(
-      open.reduce((sum, cell) => sum + Math.max(0, cell.due - cell.paid), 0),
-    );
-    if (amount < 0.01) continue;
-    const dates = [...new Set(open.flatMap((cell) => cell.dueDates))].sort();
-    if (!dates[0]) continue;
-    return {
-      amount,
-      dueOn: dates[0],
-      dueText: dates.map((date) => formatDate(date)).join(" and "),
-    };
-  }
-  return null;
+  const currentIndex = rows[0].cells.findIndex((cell) => cell.current);
+  const index = currentIndex >= 0 ? currentIndex : 0;
+  const month = today.slice(0, 7);
+  const open = rows
+    .map((row) => row.cells[index])
+    .filter((cell) => cell && (cell.status === "due" || cell.status === "partial"));
+  const dates = [
+    ...new Set(
+      open.flatMap((cell) =>
+        cell.marks.map((mark) => mark.dueOn).filter((date) => date.slice(0, 7) === month),
+      ),
+    ),
+  ].sort();
+  if (!dates[0]) return null;
+  const amount = rupees(
+    open.reduce((sum, cell) => sum + Math.max(0, cell.due - cell.paid), 0),
+  );
+  if (amount < 0.01) return null;
+  return {
+    amount,
+    dueOn: dates[0],
+    dueText: dates.map((date) => formatDate(date)).join(" and "),
+  };
 }
 
 export type DueLine = {

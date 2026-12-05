@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useFormStatus } from "react-dom";
 import { Check, RotateCcw } from "lucide-react";
 import { markInterestPaid, markInterestUnpaid } from "@/app/actions";
-import { Spinner } from "@/components/spinner";
+import { useBackgroundSave } from "@/components/background-save";
 import { formatINR } from "@/lib/format";
 import {
   sumMonthCells,
@@ -269,12 +268,19 @@ function Cell({
   returnTo: string;
   showDueDates: boolean;
 }) {
-  const content = <CellText cell={cell} showDueDates={showDueDates} />;
+  const [preview, setPreview] = useState<"paid" | "due" | null>(null);
+  const view =
+    preview === "paid"
+      ? { ...cell, status: "paid" as const, marks: [] }
+      : preview === "due"
+        ? { ...cell, status: "due" as const, clears: [] }
+        : cell;
+  const content = <CellText cell={view} showDueDates={showDueDates} />;
   return (
     <div className="flex flex-col items-center gap-0.5">
-      {cell.href ? (
+      {view.href ? (
         <Link
-          href={cell.href}
+          href={view.href}
           className="flex w-full flex-col items-center justify-center rounded-md px-0.5 py-0.5"
         >
           {content}
@@ -284,11 +290,21 @@ function Cell({
           {content}
         </div>
       )}
-      {canEdit && cell.marks.length > 0 && (
-        <MarkInterestButton marks={cell.marks} returnTo={returnTo} />
+      {canEdit && view.marks.length > 0 && (
+        <MarkInterestButton
+          marks={view.marks}
+          returnTo={returnTo}
+          onConfirm={() => setPreview("paid")}
+          onRevert={() => setPreview(null)}
+        />
       )}
-      {canEdit && cell.status === "paid" && cell.clears.some((clear) => clear.paymentIds.length > 0) && (
-        <MarkInterestUnpaidButton clears={cell.clears} returnTo={returnTo} />
+      {canEdit && view.status === "paid" && view.clears.some((clear) => clear.paymentIds.length > 0) && (
+        <MarkInterestUnpaidButton
+          clears={view.clears}
+          returnTo={returnTo}
+          onConfirm={() => setPreview("due")}
+          onRevert={() => setPreview(null)}
+        />
       )}
     </div>
   );
@@ -335,13 +351,33 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
   );
 }
 
-function MarkInterestButton({ marks, returnTo }: { marks: InterestMark[]; returnTo: string }) {
+function MarkInterestButton({
+  marks,
+  returnTo,
+  onConfirm,
+  onRevert,
+}: {
+  marks: InterestMark[];
+  returnTo: string;
+  onConfirm: () => void;
+  onRevert: () => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const { error, run } = useBackgroundSave();
+
+  async function confirm() {
+    onConfirm();
+    dialogRef.current?.close();
+    const data = new FormData();
+    data.set("marks", JSON.stringify(marks));
+    data.set("returnTo", returnTo);
+    const ok = await run(() => markInterestPaid(data));
+    if (!ok) onRevert();
+  }
+
   return (
-    <form action={markInterestPaid} className="w-full px-0.5 pb-0.5">
-      <input type="hidden" name="marks" value={JSON.stringify(marks)} />
-      <input type="hidden" name="returnTo" value={returnTo} />
+    <div className="w-full px-0.5 pb-0.5">
       <button
         type="button"
         aria-label="Mark interest paid"
@@ -352,6 +388,7 @@ function MarkInterestButton({ marks, returnTo }: { marks: InterestMark[]; return
         Mark
         <span className="hidden sm:inline"> paid</span>
       </button>
+      {error && <p className="mt-0.5 text-center text-[8px] text-danger">{error}</p>}
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
@@ -374,41 +411,46 @@ function MarkInterestButton({ marks, returnTo }: { marks: InterestMark[]; return
           >
             Cancel
           </button>
-          <MarkConfirmSubmit />
+          <button
+            type="button"
+            onClick={confirm}
+            className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full bg-green px-3 text-[11px] font-semibold text-white sm:text-xs"
+          >
+            Confirm
+          </button>
         </div>
       </dialog>
-    </form>
-  );
-}
-
-function MarkConfirmSubmit() {
-  const pending = useFormStatus().pending;
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 text-[11px] font-semibold text-white disabled:opacity-60 sm:text-xs"
-    >
-      {pending ? <Spinner size={14} /> : null}
-      {pending ? "Saving…" : "Confirm"}
-    </button>
+    </div>
   );
 }
 
 function MarkInterestUnpaidButton({
   clears,
   returnTo,
+  onConfirm,
+  onRevert,
 }: {
   clears: InterestClear[];
   returnTo: string;
+  onConfirm: () => void;
+  onRevert: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const { error, run } = useBackgroundSave();
+
+  async function confirm() {
+    onConfirm();
+    dialogRef.current?.close();
+    const data = new FormData();
+    data.set("clears", JSON.stringify(clears));
+    data.set("returnTo", returnTo);
+    const ok = await run(() => markInterestUnpaid(data));
+    if (!ok) onRevert();
+  }
+
   return (
-    <form action={markInterestUnpaid} className="w-full px-0.5 pb-px">
-      <input type="hidden" name="clears" value={JSON.stringify(clears)} />
-      <input type="hidden" name="returnTo" value={returnTo} />
+    <div className="w-full px-0.5 pb-px">
       <button
         type="button"
         aria-label="Mark interest unpaid"
@@ -418,6 +460,7 @@ function MarkInterestUnpaidButton({
         <RotateCcw size={9} strokeWidth={2.5} aria-hidden />
         Unpaid
       </button>
+      {error && <p className="mt-0.5 text-center text-[8px] text-danger">{error}</p>}
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
@@ -440,24 +483,15 @@ function MarkInterestUnpaidButton({
           >
             Cancel
           </button>
-          <UnpaidConfirmSubmit />
+          <button
+            type="button"
+            onClick={confirm}
+            className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full bg-green px-3 text-[11px] font-semibold text-white sm:text-xs"
+          >
+            Confirm
+          </button>
         </div>
       </dialog>
-    </form>
-  );
-}
-
-function UnpaidConfirmSubmit() {
-  const pending = useFormStatus().pending;
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 text-[11px] font-semibold text-white disabled:opacity-60 sm:text-xs"
-    >
-      {pending ? <Spinner size={14} /> : null}
-      {pending ? "Saving…" : "Confirm"}
-    </button>
+    </div>
   );
 }

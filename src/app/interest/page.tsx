@@ -164,8 +164,16 @@ export default async function InterestPage({
 
       {(closedOnly || closed.length > 0) && (
         <section>
-          <SectionTitle icon={Archive}>Closed</SectionTitle>
-          <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
+          <SectionTitle icon={Archive} tone={actor.role === "viewer" ? "rose" : "soft"}>
+            Closed
+          </SectionTitle>
+          <ul
+            className={
+              actor.role === "viewer"
+                ? "divide-y divide-danger/10 overflow-hidden rounded-xl border border-danger/20 bg-danger-soft shadow-[0_10px_24px_-18px_rgba(141,47,47,0.35)] sm:rounded-2xl"
+                : "divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl"
+            }
+          >
             {closed.length === 0 ? (
               <li className="px-2.5 py-2 text-[11px] text-muted sm:text-xs">
                 None
@@ -174,7 +182,11 @@ export default async function InterestPage({
               closed.map((loan) => (
                 <li key={loan.id}>
                   <Link href={`/records/${loan.id}`} className={rowClass}>
-                    <IconWell icon={Archive} tone="paper" size="sm" />
+                    <IconWell
+                      icon={Archive}
+                      tone={actor.role === "viewer" ? "rose" : "paper"}
+                      size="sm"
+                    />
                     <span className="min-w-0 flex-1">
                       {!hideName && (
                         <span className="block truncate font-medium">

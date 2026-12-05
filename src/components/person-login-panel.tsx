@@ -26,7 +26,12 @@ export function PersonLoginPanel({
   startOpen?: boolean;
 }) {
   const [open, setOpen] = useState(startOpen);
-  const hasLogin = Boolean(login);
+  const [removed, setRemoved] = useState(false);
+  const hasLogin = Boolean(login) && !removed;
+
+  if (removed) {
+    return <p className="text-[11px] text-muted sm:text-xs">Removing login…</p>;
+  }
 
   if (!open) {
     if (!canCreateLogin) {
@@ -92,6 +97,8 @@ export function PersonLoginPanel({
             action={deletePersonLogin}
             fields={{ id: login.id }}
             message={`Remove the login for ${borrowerName}?`}
+            onOptimistic={() => setRemoved(true)}
+            onRevert={() => setRemoved(false)}
             className="mt-3 inline-flex min-h-9 items-center text-xs font-medium text-muted hover:text-danger"
           >
             Remove this login

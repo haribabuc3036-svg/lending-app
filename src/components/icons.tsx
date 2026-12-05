@@ -7,6 +7,7 @@ const tones = {
   paper: "bg-paper text-muted",
   white: "bg-white/15 text-white",
   soft: "bg-[#e8f4ef] text-green-deep",
+  rose: "bg-danger/15 text-danger",
 } as const;
 
 export function IconWell({
@@ -54,15 +55,17 @@ export function SectionTitle({
   icon,
   children,
   action,
+  tone = "soft",
 }: {
   icon: LucideIcon;
   children: ReactNode;
   action?: ReactNode;
+  tone?: keyof typeof tones;
 }) {
   return (
     <div className="mb-1.5 flex items-center justify-between gap-2 sm:mb-2">
       <h2 className="flex min-w-0 items-center gap-1.5 font-serif text-sm tracking-tight sm:gap-2 sm:text-base">
-        <IconWell icon={icon} tone="soft" size="sm" />
+        <IconWell icon={icon} tone={tone} size="sm" />
         <span className="truncate">{children}</span>
       </h2>
       {action}

@@ -17,6 +17,9 @@ export type SessionClaims = {
   username: string;
   role: AccountRole;
   exp: number;
+  /** 2 means borrowerId was stored in the cookie and does not need a database lookup. */
+  v?: number;
+  borrowerId?: string | null;
 };
 
 export function adminUsername() {

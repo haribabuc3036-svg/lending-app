@@ -61,14 +61,6 @@ function refresh(borrowerId?: string) {
   if (borrowerId) revalidatePath(`/people/${borrowerId}`);
 }
 
-function redirectBack(formData: FormData, fallback: string): never {
-  const raw = formData.get("returnTo");
-  if (typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/login")) {
-    redirect(raw);
-  }
-  redirect(fallback);
-}
-
 async function requireAdmin() {
   const actor = await getActor();
   return actor.role === "admin" ? actor : null;
@@ -90,7 +82,12 @@ export async function login(
     : await verifyPassword(password, "scrypt$00112233445566778899aabbccddeeff$00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff");
 
   if (user && passwordOk) {
-    await setSessionCookie({ id: user.id, username: user.username, role: user.role });
+    await setSessionCookie({
+      id: user.id,
+      username: user.username,
+      role: user.role,
+      borrowerId: user.borrowerId,
+    });
     redirect(safeNextPath(formData.get("next")));
   }
 
@@ -347,7 +344,7 @@ export async function recordPayment(
     notes: notes.notes,
   });
   refresh(loan.borrowerId);
-  redirectBack(formData, `/people/${loan.borrowerId}?notice=payment`);
+  return { error: null };
 }
 
 function parseMarks(value: FormDataEntryValue | null) {
@@ -370,14 +367,14 @@ function parseMarks(value: FormDataEntryValue | null) {
   return marks;
 }
 
-export async function markInterestPaid(formData: FormData) {
-  if (!(await requireAdmin())) redirect("/?error=readonly");
+export async function markInterestPaid(formData: FormData): Promise<ActionState> {
+  if (!(await requireAdmin())) return { error: READ_ONLY };
   const marks = parseMarks(formData.get("marks"));
-  const returnTo = safeNextPath(formData.get("returnTo"));
-  if (!marks) redirect(returnTo);
+  if (!marks) return { error: "That interest could not be marked paid." };
 
   const seen = new Set<string>();
   const ledgers = new Map<string, Awaited<ReturnType<typeof getPersonLedger>>>();
+  let saved = 0;
   for (const mark of marks) {
     const key = `${mark.loanId}:${mark.dueOn}`;
     if (seen.has(key)) continue;
@@ -399,9 +396,11 @@ export async function markInterestPaid(formData: FormData) {
       paidOn: mark.dueOn,
       notes: null,
     });
+    saved += 1;
     refresh(loan.borrowerId);
   }
-  redirect(returnTo.includes("notice=") ? returnTo : `${returnTo}?notice=payment`);
+  if (saved === 0) return { error: "That interest is already marked paid." };
+  return { error: null };
 }
 
 function parseClears(value: FormDataEntryValue | null) {
@@ -427,25 +426,14 @@ function parseClears(value: FormDataEntryValue | null) {
   return clears;
 }
 
-function withNotice(path: string, notice: string) {
-  const hashAt = path.indexOf("#");
-  const hash = hashAt >= 0 ? path.slice(hashAt) : "";
-  const base = hashAt >= 0 ? path.slice(0, hashAt) : path;
-  const splitAt = base.indexOf("?");
-  const pathname = splitAt >= 0 ? base.slice(0, splitAt) : base;
-  const params = new URLSearchParams(splitAt >= 0 ? base.slice(splitAt + 1) : "");
-  params.set("notice", notice);
-  return `${pathname}?${params.toString()}${hash}`;
-}
-
-export async function markInterestUnpaid(formData: FormData) {
-  if (!(await requireAdmin())) redirect("/?error=readonly");
+export async function markInterestUnpaid(formData: FormData): Promise<ActionState> {
+  if (!(await requireAdmin())) return { error: READ_ONLY };
   const clears = parseClears(formData.get("clears"));
-  const returnTo = safeNextPath(formData.get("returnTo"));
-  if (!clears) redirect(returnTo);
+  if (!clears) return { error: "That interest could not be marked unpaid." };
 
   const seen = new Set<string>();
   const ledgers = new Map<string, Awaited<ReturnType<typeof getPersonLedger>>>();
+  let removedCount = 0;
   for (const clear of clears) {
     const loan = await getLoan(clear.loanId);
     if (!loan) continue;
@@ -466,10 +454,12 @@ export async function markInterestUnpaid(formData: FormData) {
       seen.add(paymentId);
       await removePayment(paymentId);
       removed = true;
+      removedCount += 1;
     }
     if (removed) refresh(loan.borrowerId);
   }
-  redirect(withNotice(returnTo, "unpaid"));
+  if (removedCount === 0) return { error: "That interest is already unpaid." };
+  return { error: null };
 }
 
 export async function updateLoan(
@@ -515,7 +505,7 @@ export async function updateLoan(
     notes: notes.notes,
   });
   refresh(loan.borrowerId);
-  redirectBack(formData, `/people/${loan.borrowerId}?notice=loan-updated`);
+  return { error: null };
 }
 
 export async function updateLoanNotes(
@@ -533,7 +523,7 @@ export async function updateLoanNotes(
 
   await saveLoanNotes({ id, notes: notes.notes });
   refresh(loan.borrowerId);
-  redirectBack(formData, `/records/${loan.id}?notice=loan-updated`);
+  return { error: null };
 }
 
 export async function updateLoanBorrowerNotes(
@@ -556,35 +546,35 @@ export async function updateLoanBorrowerNotes(
 
   await saveLoanBorrowerNotes({ id, notes: notes.notes });
   refresh(loan.borrowerId);
-  redirectBack(formData, `/records/${loan.id}?notice=loan-updated`);
+  return { error: null };
 }
 
-export async function deleteLoanNotes(formData: FormData) {
-  if (!(await requireAdmin())) redirect("/?error=readonly");
+export async function deleteLoanNotes(formData: FormData): Promise<ActionState> {
+  if (!(await requireAdmin())) return { error: READ_ONLY };
   const id = String(formData.get("id") || "");
-  if (!isUuid(id)) redirect("/");
+  if (!isUuid(id)) return { error: "That record was not found." };
   const loan = await getLoan(id);
-  if (!loan) redirect("/");
+  if (!loan) return { error: "That record was not found." };
   await saveLoanNotes({ id, notes: null });
   refresh(loan.borrowerId);
-  redirectBack(formData, `/records/${loan.id}?notice=deleted`);
+  return { error: null };
 }
 
-export async function deleteLoanBorrowerNotes(formData: FormData) {
+export async function deleteLoanBorrowerNotes(formData: FormData): Promise<ActionState> {
   const actor = await getActor();
   const id = String(formData.get("id") || "");
-  if (!isUuid(id)) redirect("/");
+  if (!isUuid(id)) return { error: "That record was not found." };
   const loan = await getLoan(id);
-  if (!loan) redirect("/");
+  if (!loan) return { error: "That record was not found." };
 
   const allowed =
     actor.role === "admin" ||
     (actor.role === "viewer" && actor.borrowerId === loan.borrowerId);
-  if (!allowed) redirect("/?error=readonly");
+  if (!allowed) return { error: READ_ONLY };
 
   await saveLoanBorrowerNotes({ id, notes: null });
   refresh(loan.borrowerId);
-  redirectBack(formData, `/records/${loan.id}?notice=deleted`);
+  return { error: null };
 }
 
 export async function updateLoanPlacement(
@@ -617,7 +607,7 @@ export async function updateLoanPlacement(
     borrowerRate,
   });
   refresh(loan.borrowerId);
-  redirectBack(formData, `/records/${loan.id}?notice=loan-updated`);
+  return { error: null };
 }
 
 export async function updatePerson(
@@ -645,17 +635,17 @@ export async function updatePerson(
 
   await saveBorrower({ id, name, phone: phone.phone, notes: notes.notes });
   refresh(id);
-  redirect(`/people/${id}?notice=person`);
+  return { error: null };
 }
 
-export async function deletePayment(formData: FormData) {
-  if (!(await requireAdmin())) redirect("/?error=readonly");
+export async function deletePayment(formData: FormData): Promise<ActionState> {
+  if (!(await requireAdmin())) return { error: READ_ONLY };
   const id = String(formData.get("id") || "");
   const payment = await getPaymentContext(id);
-  if (!payment) redirect("/");
+  if (!payment) return { error: "That payment was not found." };
   await removePayment(id);
   refresh(payment.borrowerId);
-  redirectBack(formData, `/people/${payment.borrowerId}?notice=deleted`);
+  return { error: null };
 }
 
 export async function deleteLoan(formData: FormData) {

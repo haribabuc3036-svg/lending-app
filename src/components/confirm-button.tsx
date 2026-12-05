@@ -1,22 +1,8 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
-import { useFormStatus } from "react-dom";
-import { PendingLabel } from "@/components/spinner";
-
-function DeleteSubmit() {
-  const pending = useFormStatus().pending;
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-danger px-4 py-3 text-[11px] font-semibold sm:text-xs text-white disabled:opacity-60"
-    >
-      {pending ? <PendingLabel>Deleting…</PendingLabel> : "Delete"}
-    </button>
-  );
-}
+import { useId, useRef, useState, type ReactNode } from "react";
+import type { ActionState } from "@/app/actions";
+import { isNextRedirect, useBackgroundSave } from "@/components/background-save";
 
 export function ConfirmButton({
   action,
@@ -24,15 +10,38 @@ export function ConfirmButton({
   message,
   children,
   className,
+  onOptimistic,
+  onRevert,
 }: {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => Promise<ActionState | void> | ActionState | void;
   fields: Record<string, string>;
   message: string;
   children: ReactNode;
   className?: string;
+  onOptimistic?: () => void;
+  onRevert?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const { error, run } = useBackgroundSave();
+  const [localError, setLocalError] = useState<string | null>(null);
+  const shownError = localError || error;
+
+  async function confirm() {
+    dialogRef.current?.close();
+    setLocalError(null);
+    onOptimistic?.();
+    const data = new FormData();
+    for (const [name, value] of Object.entries(fields)) data.set(name, value);
+    try {
+      const ok = await run(() => Promise.resolve(action(data)));
+      if (!ok) onRevert?.();
+    } catch (caught) {
+      if (isNextRedirect(caught)) throw caught;
+      onRevert?.();
+      setLocalError("Could not save. Try again.");
+    }
+  }
 
   return (
     <>
@@ -43,6 +52,11 @@ export function ConfirmButton({
       >
         {children}
       </button>
+      {shownError && (
+        <p className="mt-1 text-[11px] text-danger sm:text-xs" role="alert">
+          {shownError}
+        </p>
+      )}
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
@@ -51,25 +65,28 @@ export function ConfirmButton({
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
       >
-        <form action={action} className="space-y-4">
-          {Object.entries(fields).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
+        <div className="space-y-4">
           <h2 id={titleId} className="font-serif text-xl tracking-tight sm:text-2xl">
             Confirm
           </h2>
-          <p className="text-[11px] leading-5 sm:text-xs sm:leading-5 text-muted">{message}</p>
+          <p className="text-[11px] leading-5 text-muted sm:text-xs sm:leading-5">{message}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-[11px] font-semibold sm:text-xs text-ink"
+              className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-4 py-2 text-[11px] font-semibold text-ink sm:text-xs"
               onClick={() => dialogRef.current?.close()}
             >
               Keep it
             </button>
-            <DeleteSubmit />
+            <button
+              type="button"
+              onClick={confirm}
+              className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-danger px-4 py-3 text-[11px] font-semibold text-white sm:text-xs"
+            >
+              Delete
+            </button>
           </div>
-        </form>
+        </div>
       </dialog>
     </>
   );

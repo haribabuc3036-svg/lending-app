@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useEffect, useState } from "react";
 import { MapPinned, NotebookPen } from "lucide-react";
 import { updateLoanPlacement, type ActionState } from "@/app/actions";
+import { useBackgroundSave } from "@/components/background-save";
 import { IconWell } from "@/components/icons";
-import { PendingLabel } from "@/components/spinner";
 import {
   errorText,
   inputClass,
@@ -31,25 +31,30 @@ export function PlacementForm({
   canEdit: boolean;
   returnTo?: string;
 }) {
-  const [state, action, pending] = useActionState(updateLoanPlacement, initialState);
+  const { error, run } = useBackgroundSave();
   const [editing, setEditing] = useState(false);
+  const [shown, setShown] = useState({ placement, placementName, borrowerRate });
+
+  useEffect(() => {
+    setShown({ placement, placementName, borrowerRate });
+  }, [placement, placementName, borrowerRate]);
   const [choice, setChoice] = useState(placement ?? "");
   const [name, setName] = useState(placementName ?? "");
   const [rate, setRate] = useState(borrowerRate > 0 ? String(borrowerRate) : "");
-  const where = placementLabel(placement, placementName);
-  const hasSaved = Boolean(where) || borrowerRate > 0;
+  const where = placementLabel(shown.placement, shown.placementName);
+  const hasSaved = Boolean(where) || shown.borrowerRate > 0;
 
   function startEditing() {
-    setChoice(placement ?? "");
-    setName(placementName ?? "");
-    setRate(borrowerRate > 0 ? String(borrowerRate) : "");
+    setChoice(shown.placement ?? "");
+    setName(shown.placementName ?? "");
+    setRate(shown.borrowerRate > 0 ? String(shown.borrowerRate) : "");
     setEditing(true);
   }
 
   function cancelEditing() {
-    setChoice(placement ?? "");
-    setName(placementName ?? "");
-    setRate(borrowerRate > 0 ? String(borrowerRate) : "");
+    setChoice(shown.placement ?? "");
+    setName(shown.placementName ?? "");
+    setRate(shown.borrowerRate > 0 ? String(shown.borrowerRate) : "");
     setEditing(false);
   }
 
@@ -89,14 +94,40 @@ export function PlacementForm({
       {!editing && (
         <div className="space-y-1.5 px-3 py-2.5 text-[11px] sm:text-xs">
           {where && <p className="font-medium">{where}</p>}
-          {borrowerRate > 0 && (
-            <p className="text-muted">{formatRate(borrowerRate)} each month</p>
+          {shown.borrowerRate > 0 && (
+            <p className="text-muted">{formatRate(shown.borrowerRate)} each month</p>
           )}
         </div>
       )}
 
       {canEdit && editing && (
-        <form action={action} className="space-y-3 px-4 py-3" autoComplete="off">
+        <form
+          className="space-y-3 px-4 py-3"
+          autoComplete="off"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const previous = shown;
+            const nextPlacement: "self" | "other" | null =
+              choice === "other" ? "other" : choice === "self" ? "self" : null;
+            const next: {
+              placement: "self" | "other" | null;
+              placementName: string | null;
+              borrowerRate: number;
+            } = {
+              placement: nextPlacement,
+              placementName: nextPlacement === "other" ? name.trim() || null : null,
+              borrowerRate: rate.trim() ? Number(rate) : 0,
+            };
+            setShown(next);
+            setEditing(false);
+            const ok = await run(() => updateLoanPlacement(initialState, new FormData(form)));
+            if (!ok) {
+              setShown(previous);
+              setEditing(true);
+            }
+          }}
+        >
           <input type="hidden" name="id" value={id} />
           {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
           <fieldset>
@@ -157,18 +188,14 @@ export function PlacementForm({
               className={inputClass}
             />
           </label>
-          {state.error && (
+          {error && (
             <p className={errorText} role="alert">
-              {state.error}
+              {error}
             </p>
           )}
           <div className="flex flex-col gap-2 sm:flex-row">
-            <button
-              className={primaryButton}
-              disabled={pending || !choice}
-              aria-busy={pending}
-            >
-              {pending ? <PendingLabel>Saving…</PendingLabel> : "Save"}
+            <button className={primaryButton} disabled={!choice}>
+              Save
             </button>
             <button type="button" className={secondaryButton} onClick={cancelEditing}>
               Cancel

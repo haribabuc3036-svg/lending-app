@@ -11,6 +11,7 @@
   --copper: #a85a2a;
   --copper-soft: #f6e6d8;
   --danger: #8d2f2f;
+  --danger-soft: #f8e8e6;
 }
 
 @theme inline {
@@ -25,6 +26,7 @@
   --color-copper: var(--copper);
   --color-copper-soft: var(--copper-soft);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --font-sans: var(--font-figtree), sans-serif;
   --font-serif: var(--font-fraunces), serif;
 }

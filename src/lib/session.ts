@@ -30,6 +30,14 @@ export const getSession = cache(async (): Promise<Actor | null> => {
       if (claims.username !== adminUsername()) return null;
       return { id: claims.sub, username: claims.username, role: "admin", borrowerId: null };
     }
+    if (claims.v === 2 && (claims.role === "admin" || typeof claims.borrowerId === "string")) {
+      return {
+        id: claims.sub,
+        username: claims.username,
+        role: claims.role,
+        borrowerId: claims.role === "viewer" ? claims.borrowerId ?? null : null,
+      };
+    }
     const user = await findUserById(claims.sub);
     if (!user || user.username !== claims.username || user.role !== claims.role) return null;
     return {
@@ -56,12 +64,15 @@ export async function setSessionCookie(actor: {
   id: string;
   username: string;
   role: AccountRole;
+  borrowerId?: string | null;
 }) {
   const token = signSession(
     {
       sub: actor.id,
       username: actor.username,
       role: actor.role,
+      borrowerId: actor.borrowerId ?? null,
+      v: 2,
       exp: Date.now() + sessionCookieOptions.maxAge * 1000,
     },
     await getAuthSecret(),

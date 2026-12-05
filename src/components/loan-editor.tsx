@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useActionState } from "react";
 import { updateLoan, type ActionState } from "@/app/actions";
-import { PendingLabel } from "@/components/spinner";
+import { useBackgroundSave } from "@/components/background-save";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
+import { monthlyInterest } from "@/lib/format";
 
 const initialState: ActionState = { error: null };
 
@@ -17,7 +17,9 @@ export function LoanEditor({
   placementName,
   givenOn,
   notes,
+  principalPaid,
   returnTo,
+  onPreview,
 }: {
   id: string;
   principal: number;
@@ -27,9 +29,22 @@ export function LoanEditor({
   placementName: string | null;
   givenOn: string;
   notes: string | null;
+  principalPaid: number;
   returnTo?: string;
+  onPreview?: (patch: {
+    principal: number;
+    monthlyRate: number;
+    borrowerRate: number;
+    placement: "self" | "other" | null;
+    placementName: string | null;
+    givenOn: string;
+    notes: string | null;
+    outstanding: number;
+    monthlyInterest: number;
+  } | null) => void;
 }) {
-  const [state, action, pending] = useActionState(updateLoan, initialState);
+  const { error, run } = useBackgroundSave();
+  const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(principal));
   const [rate, setRate] = useState(String(monthlyRate));
   const [theirRate, setTheirRate] = useState(borrowerRate > 0 ? String(borrowerRate) : "");
@@ -39,11 +54,43 @@ export function LoanEditor({
   const [note, setNote] = useState(notes ?? "");
 
   return (
-    <details className="mt-4">
+    <details
+      className="mt-4"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="min-h-9 cursor-pointer text-[11px] font-medium sm:text-xs text-green">
         Edit this record
       </summary>
-      <form action={action} className="mt-3 space-y-3">
+      <form
+        className="mt-3 space-y-3"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const nextPrincipal = Number(amount);
+          const nextRate = Number(rate);
+          const nextBorrowerRate = theirRate.trim() ? Number(theirRate) : 0;
+          const nextPlacement = where === "self" || where === "other" ? where : null;
+          const outstanding = Math.max(0, nextPrincipal - principalPaid);
+          onPreview?.({
+            principal: nextPrincipal,
+            monthlyRate: nextRate,
+            borrowerRate: nextBorrowerRate,
+            placement: nextPlacement,
+            placementName: nextPlacement === "other" ? whereName.trim() || null : null,
+            givenOn: date,
+            notes: note.trim() || null,
+            outstanding,
+            monthlyInterest: monthlyInterest(outstanding, nextRate),
+          });
+          setOpen(false);
+          const ok = await run(() => updateLoan(initialState, new FormData(form)));
+          if (!ok) {
+            onPreview?.(null);
+            setOpen(true);
+          }
+        }}
+      >
         <input type="hidden" name="id" value={id} />
         {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
         <label className={labelClass}>
@@ -154,14 +201,12 @@ export function LoanEditor({
             className={inputClass}
           />
         </label>
-        {state.error && (
+        {error && (
           <p className={errorText} role="alert">
-            {state.error}
+            {error}
           </p>
         )}
-        <button className={primaryButton} disabled={pending} aria-busy={pending}>
-          {pending ? <PendingLabel>Saving…</PendingLabel> : "Save changes"}
-        </button>
+        <button className={primaryButton}>Save changes</button>
       </form>
     </details>
   );

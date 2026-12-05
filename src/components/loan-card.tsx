@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownLeft,
@@ -41,8 +44,35 @@ export function LoanCard({
   showDetailsLink?: boolean;
   returnTo?: string;
 }) {
-  const open = isOpen(loan.outstanding);
-  const interestDue = nextInterestDue(loan, payments, today);
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [drafts, setDrafts] = useState<Payment[]>([]);
+  const [gone, setGone] = useState(false);
+  const [patch, setPatch] = useState<Partial<Loan> | null>(null);
+  const view = patch ? { ...loan, ...patch } : loan;
+  const open = isOpen(view.outstanding);
+  const interestDue = nextInterestDue(view, payments, today);
+
+  useEffect(() => {
+    setHiddenIds([]);
+    setDrafts([]);
+    setPatch(null);
+  }, [
+    payments,
+    loan.principal,
+    loan.monthlyRate,
+    loan.borrowerRate,
+    loan.givenOn,
+    loan.notes,
+    loan.outstanding,
+    loan.monthlyInterest,
+  ]);
+
+  const shown = [
+    ...drafts,
+    ...payments.filter((payment) => !hiddenIds.includes(payment.id)),
+  ];
+
+  if (gone) return null;
 
   return (
     <article
@@ -53,16 +83,16 @@ export function LoanCard({
         <div className="min-w-0">
           <p className="text-[11px] text-muted sm:text-xs">
             <a href="#months" className="hover:text-green">
-              {formatDate(loan.givenOn)}
+              {formatDate(view.givenOn)}
             </a>
           </p>
           <h2 className="mt-0.5 break-words font-serif text-base tracking-tight sm:text-lg">
-            {formatINR(loan.principal)}
+            {formatINR(view.principal)}
           </h2>
           <p className="mt-0.5 text-[11px] text-muted sm:text-xs">
-            at {formatRate(loan.monthlyRate)} each month
-            {canEdit && loan.borrowerRate > 0
-              ? ` · they ${formatRate(loan.borrowerRate)}`
+            at {formatRate(view.monthlyRate)} each month
+            {canEdit && view.borrowerRate > 0
+              ? ` · they ${formatRate(view.borrowerRate)}`
               : ""}
           </p>
           {showDetailsLink && (
@@ -77,7 +107,7 @@ export function LoanCard({
         {open ? (
           <div className="text-left sm:text-right">
             <p className="font-serif text-lg text-green sm:text-xl">
-              {formatINR(loan.monthlyInterest)}
+              {formatINR(view.monthlyInterest)}
             </p>
             <p className="text-[9px] uppercase tracking-[0.14em] text-muted sm:text-[10px]">
               each month
@@ -95,16 +125,16 @@ export function LoanCard({
         )}
       </div>
 
-      {showDetailsLink && loan.notes && (
+      {showDetailsLink && view.notes && (
         <p className="mt-2 px-2.5 text-[11px] leading-5 text-muted sm:px-3.5 sm:text-xs sm:leading-5">
-          {loan.notes}
+          {view.notes}
         </p>
       )}
 
       <dl className="mt-2.5 grid grid-cols-2 gap-1.5 px-2.5 sm:mt-3 sm:gap-2 sm:px-3.5">
         <div className="rounded-lg bg-paper px-2 py-1.5 sm:px-2.5 sm:py-2">
           <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[10px]">Taken</dt>
-          <dd className="mt-0.5 text-[11px] font-semibold sm:text-xs">{formatINR(loan.principal)}</dd>
+          <dd className="mt-0.5 text-[11px] font-semibold sm:text-xs">{formatINR(view.principal)}</dd>
         </div>
         <div className="rounded-lg bg-paper px-2 py-1.5 sm:px-2.5 sm:py-2">
           <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[10px]">Returned</dt>
@@ -112,7 +142,7 @@ export function LoanCard({
         </div>
         <div className="rounded-lg bg-paper px-2 py-1.5 sm:px-2.5 sm:py-2">
           <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[10px]">Still out</dt>
-          <dd className="mt-0.5 text-[11px] font-semibold sm:text-xs">{formatINR(loan.outstanding)}</dd>
+          <dd className="mt-0.5 text-[11px] font-semibold sm:text-xs">{formatINR(view.outstanding)}</dd>
         </div>
         <div className="rounded-lg bg-paper px-2 py-1.5 sm:px-2.5 sm:py-2">
           <dt className="text-[9px] uppercase tracking-[0.12em] text-muted sm:text-[10px]">
@@ -126,10 +156,12 @@ export function LoanCard({
         <div className="px-2.5 pt-3 sm:px-3.5">
           <PaymentForm
             loanId={loan.id}
-            outstanding={loan.outstanding}
+            outstanding={view.outstanding}
             interestDue={interestDue}
             today={today}
             returnTo={returnTo}
+            onSaved={(draft) => setDrafts((items) => [draft, ...items])}
+            onFailed={(id) => setDrafts((items) => items.filter((item) => item.id !== id))}
           />
         </div>
       )}
@@ -139,11 +171,11 @@ export function LoanCard({
           <IconWell icon={CircleDollarSign} tone="soft" size="sm" />
           Payments
         </h3>
-        {payments.length === 0 ? (
+        {shown.length === 0 ? (
           <p className="text-[11px] text-muted sm:text-xs">No payments on this record yet.</p>
         ) : (
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white sm:rounded-2xl">
-            {payments.map((payment) => (
+            {shown.map((payment) => (
               <li
                 key={payment.id}
                 id={`payment-${payment.id}`}
@@ -165,11 +197,13 @@ export function LoanCard({
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <span className="font-semibold">{formatINR(payment.amount)}</span>
-                  {canEdit && (
+                  {canEdit && !payment.id.startsWith("draft-") && (
                     <ConfirmButton
                       action={deletePayment}
                       fields={returnTo ? { id: payment.id, returnTo } : { id: payment.id }}
                       message="Remove this payment?"
+                      onOptimistic={() => setHiddenIds((ids) => [...ids, payment.id])}
+                      onRevert={() => setHiddenIds((ids) => ids.filter((item) => item !== payment.id))}
                       className="inline-flex min-h-8 items-center px-1.5 text-[11px] font-medium text-muted hover:text-danger sm:text-xs"
                     >
                       Remove
@@ -185,19 +219,23 @@ export function LoanCard({
           <>
             <LoanEditor
               id={loan.id}
-              principal={loan.principal}
-              monthlyRate={loan.monthlyRate}
-              borrowerRate={loan.borrowerRate}
-              placement={loan.placement}
-              placementName={loan.placementName}
-              givenOn={loan.givenOn}
-              notes={loan.notes}
+              principal={view.principal}
+              monthlyRate={view.monthlyRate}
+              borrowerRate={view.borrowerRate}
+              placement={view.placement}
+              placementName={view.placementName}
+              givenOn={view.givenOn}
+              notes={view.notes}
+              principalPaid={loan.principalPaid}
               returnTo={returnTo}
+              onPreview={setPatch}
             />
             <ConfirmButton
               action={deleteLoan}
               fields={{ id: loan.id }}
               message="Delete this record and its payments?"
+              onOptimistic={() => setGone(true)}
+              onRevert={() => setGone(false)}
               className="mt-2.5 inline-flex min-h-9 items-center text-[11px] font-medium text-muted hover:text-danger sm:text-xs"
             >
               Delete this record

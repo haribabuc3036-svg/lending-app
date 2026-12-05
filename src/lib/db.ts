@@ -15,7 +15,7 @@ const globalForDb = globalThis as unknown as {
   schemaReady?: string;
 };
 
-const SCHEMA_VERSION = "8";
+const SCHEMA_VERSION = "9";
 
 const schema = [
   `CREATE TABLE IF NOT EXISTS borrowers (
@@ -47,8 +47,11 @@ const schema = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS loans_borrower_idx ON loans (borrower_id)`,
+  `CREATE INDEX IF NOT EXISTS loans_borrower_given_idx ON loans (borrower_id, given_on DESC, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS payments_loan_idx ON payments (loan_id)`,
+  `CREATE INDEX IF NOT EXISTS payments_loan_kind_idx ON payments (loan_id, kind)`,
   `CREATE INDEX IF NOT EXISTS payments_paid_on_idx ON payments (paid_on)`,
+  `CREATE INDEX IF NOT EXISTS payments_paid_created_idx ON payments (paid_on DESC, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS borrowers_name_idx ON borrowers (lower(name))`,
   `CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY,
@@ -143,10 +146,11 @@ async function createLocal(): Promise<Database> {
 }
 
 async function ensureSchema(db: Database) {
-  // Skip only within this process after a successful migrate.
-  // Always re-run idempotent CREATE/ALTER on cold start so Neon
-  // never stays on an older column set just because schema_version matched.
   if (globalForDb.schemaReady === SCHEMA_VERSION) return;
+  if ((await schemaVersion(db)) === SCHEMA_VERSION) {
+    globalForDb.schemaReady = SCHEMA_VERSION;
+    return;
+  }
 
   for (const statement of schema) {
     await db.query(statement);
@@ -157,4 +161,15 @@ async function ensureSchema(db: Database) {
     [SCHEMA_VERSION],
   );
   globalForDb.schemaReady = SCHEMA_VERSION;
+}
+
+async function schemaVersion(db: Database) {
+  try {
+    const rows = await db.query<{ value: string }>(
+      `SELECT value FROM app_settings WHERE key = 'schema_version'`,
+    );
+    return rows[0]?.value ?? null;
+  } catch {
+    return null;
+  }
 }

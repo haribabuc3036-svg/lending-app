@@ -46,7 +46,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   }
 
   const months = buildMonthTable(data.loans, data.payments, data.today, "person");
-  const bill = nextBill(months.rows);
+  const bill = nextBill(months.rows, data.today);
   const dues = upcomingDues(data.loans, data.payments, data.today);
 
   return (
@@ -195,7 +195,7 @@ async function BorrowerHome({
   const months = buildMonthTable(openLoans, payments, today, "loan", {
     showBorrowerRate: false,
   });
-  const bill = nextBill(months.rows);
+  const bill = nextBill(months.rows, today);
   const dues = upcomingDues(openLoans, payments, today);
 
   return (
@@ -208,7 +208,7 @@ async function BorrowerHome({
         {closedLoans.length > 0 && (
           <Link
             href="/interest?view=closed"
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11px] font-semibold text-muted sm:min-h-9 sm:text-xs"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-danger/25 bg-danger-soft px-2.5 text-[11px] font-semibold text-danger sm:min-h-9 sm:text-xs"
           >
             <Archive size={12} strokeWidth={2.2} aria-hidden />
             Closed

@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState } from "react";
 import type { ActionState } from "@/app/actions";
-import { PendingLabel } from "@/components/spinner";
+import { isNextRedirect, useBackgroundSave } from "@/components/background-save";
 import { errorText, inputClass, labelClass, primaryButton } from "@/components/ui";
 
 const initialState: ActionState = { error: null };
@@ -20,10 +20,29 @@ export function CredentialForm({
   defaultUsername?: string;
   passwordRequired?: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialState);
+  const { error, run } = useBackgroundSave();
+  const [saving, setSaving] = useState(false);
 
   return (
-    <form action={formAction} className="mt-4 space-y-4" autoComplete="off">
+    <>
+    {saving && <p className="mt-4 text-[11px] text-muted sm:text-xs">Saving login…</p>}
+    <form
+      className={`mt-4 space-y-4 ${saving ? "hidden" : ""}`}
+      autoComplete="off"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        setSaving(true);
+        try {
+          const ok = await run(() => action(initialState, new FormData(form)));
+          if (!ok) setSaving(false);
+        } catch (caught) {
+          if (isNextRedirect(caught)) throw caught;
+          setSaving(false);
+        }
+      }}
+    >
       {hidden &&
         Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
@@ -64,14 +83,13 @@ export function CredentialForm({
           className={inputClass}
         />
       </label>
-      {state.error && (
+      {error && (
         <p className={errorText} role="alert">
-          {state.error}
+          {error}
         </p>
       )}
-      <button className={primaryButton} disabled={pending} aria-busy={pending}>
-        {pending ? <PendingLabel>Saving…</PendingLabel> : submitLabel}
-      </button>
+      <button className={primaryButton}>{submitLabel}</button>
     </form>
+    </>
   );
 }

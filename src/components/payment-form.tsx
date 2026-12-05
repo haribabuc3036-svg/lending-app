@@ -1,14 +1,11 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { useActionState } from "react";
-import { recordPayment, type ActionState } from "@/app/actions";
+import { recordPayment } from "@/app/actions";
+import { useBackgroundSave } from "@/components/background-save";
+import type { Payment, PaymentKind } from "@/lib/ledger";
 import { formatINR, isOpen } from "@/lib/format";
-import type { PaymentKind } from "@/lib/ledger";
-import { PendingLabel } from "@/components/spinner";
 import { errorText, inputClass, labelClass, primaryButton, secondaryButton } from "@/components/ui";
-
-const initialState: ActionState = { error: null };
 
 function amountValue(amount: number) {
   return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
@@ -20,14 +17,18 @@ export function PaymentForm({
   interestDue,
   today,
   returnTo,
+  onSaved,
+  onFailed,
 }: {
   loanId: string;
   outstanding: number;
   interestDue: { amount: number; dueOn: string } | null;
   today: string;
   returnTo?: string;
+  onSaved?: (payment: Payment) => void;
+  onFailed?: (id: string) => void;
 }) {
-  const [state, action, pending] = useActionState(recordPayment, initialState);
+  const { error, run } = useBackgroundSave();
   const [kind, setKind] = useState<PaymentKind>("interest");
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState(today);
@@ -39,9 +40,9 @@ export function PaymentForm({
 
   return (
     <form
-      action={action}
       className="space-y-4 rounded-2xl border border-line bg-paper/80 p-4"
       autoComplete="off"
+      onSubmit={(event) => event.preventDefault()}
     >
       <input type="hidden" name="loanId" value={loanId} />
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
@@ -145,9 +146,9 @@ export function PaymentForm({
           className={inputClass}
         />
       </label>
-      {state.error && (
+      {error && (
         <p className={errorText} role="alert">
-          {state.error}
+          {error}
         </p>
       )}
       <button
@@ -184,8 +185,34 @@ export function PaymentForm({
           >
             Cancel
           </button>
-          <button className={primaryButton} disabled={pending} aria-busy={pending}>
-            {pending ? <PendingLabel>Saving…</PendingLabel> : "Confirm"}
+          <button
+            type="button"
+            className={primaryButton}
+            onClick={async (event) => {
+              const form = event.currentTarget.form;
+              if (!form || !form.reportValidity()) return;
+              const draft: Payment = {
+                id: `draft-${crypto.randomUUID()}`,
+                loanId,
+                borrowerId: "",
+                borrowerName: "",
+                kind,
+                amount: Number(amount),
+                paidOn,
+                notes: notes.trim() || null,
+              };
+              onSaved?.(draft);
+              dialogRef.current?.close();
+              const data = new FormData(form);
+              const ok = await run(() => recordPayment({ error: null }, data));
+              if (!ok) onFailed?.(draft.id);
+              else {
+                setAmount("");
+                setNotes("");
+              }
+            }}
+          >
+            Confirm
           </button>
         </div>
       </dialog>
