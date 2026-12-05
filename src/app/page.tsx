@@ -192,10 +192,13 @@ async function BorrowerHome({
   const closedLoans = loans
     .filter((loan) => !isOpen(loan.outstanding))
     .sort((a, b) => b.givenOn.localeCompare(a.givenOn));
-  const months = buildMonthTable(openLoans, payments, today, "loan", {
+  const months = buildMonthTable(loans, payments, today, "loan", {
     showBorrowerRate: false,
   });
-  const bill = nextBill(months.rows, today);
+  const bill = nextBill(
+    months.rows.filter((row) => row.outstanding >= 0.01),
+    today,
+  );
   const dues = upcomingDues(openLoans, payments, today);
 
   return (
