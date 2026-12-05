@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useFormStatus } from "react-dom";
 import { Check, RotateCcw } from "lucide-react";
 import { markInterestPaid, markInterestUnpaid } from "@/app/actions";
@@ -336,38 +336,62 @@ function CellText({ cell, showDueDates }: { cell: MonthCell; showDueDates: boole
 }
 
 function MarkInterestButton({ marks, returnTo }: { marks: InterestMark[]; returnTo: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   return (
     <form action={markInterestPaid} className="w-full px-0.5 pb-0.5">
       <input type="hidden" name="marks" value={JSON.stringify(marks)} />
       <input type="hidden" name="returnTo" value={returnTo} />
-      <MarkSubmit />
+      <button
+        type="button"
+        aria-label="Mark interest paid"
+        onClick={() => dialogRef.current?.showModal()}
+        className="inline-flex min-h-6 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full bg-green px-1 text-[9px] font-semibold leading-none text-white sm:min-h-7 sm:text-[10px]"
+      >
+        <Check size={9} strokeWidth={2.5} aria-hidden />
+        Mark
+        <span className="hidden sm:inline"> paid</span>
+      </button>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={titleId}
+        className="w-[min(20rem,calc(100vw-2rem))] rounded-3xl border border-line bg-card p-5 text-ink shadow-xl"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <h2 id={titleId} className="font-serif text-lg tracking-tight sm:text-xl">
+          Mark paid
+        </h2>
+        <p className="mt-2 text-[11px] leading-5 text-muted sm:text-xs">
+          Mark this interest as paid?
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-3 text-[11px] font-semibold text-ink sm:text-xs"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <MarkConfirmSubmit />
+        </div>
+      </dialog>
     </form>
   );
 }
 
-function MarkSubmit() {
+function MarkConfirmSubmit() {
   const pending = useFormStatus().pending;
   return (
     <button
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      aria-label="Mark interest paid"
-      className="inline-flex min-h-6 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full bg-green px-1 text-[9px] font-semibold leading-none text-white disabled:opacity-60 sm:min-h-7 sm:text-[10px]"
+      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 text-[11px] font-semibold text-white disabled:opacity-60 sm:text-xs"
     >
-      {pending ? (
-        <Spinner size={9} />
-      ) : (
-        <Check size={9} strokeWidth={2.5} aria-hidden />
-      )}
-      {pending ? (
-        "…"
-      ) : (
-        <>
-          Mark
-          <span className="hidden sm:inline"> paid</span>
-        </>
-      )}
+      {pending ? <Spinner size={14} /> : null}
+      {pending ? "Saving…" : "Confirm"}
     </button>
   );
 }
@@ -379,31 +403,61 @@ function MarkInterestUnpaidButton({
   clears: InterestClear[];
   returnTo: string;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   return (
     <form action={markInterestUnpaid} className="w-full px-0.5 pb-px">
       <input type="hidden" name="clears" value={JSON.stringify(clears)} />
       <input type="hidden" name="returnTo" value={returnTo} />
-      <UnpaidSubmit />
+      <button
+        type="button"
+        aria-label="Mark interest unpaid"
+        onClick={() => dialogRef.current?.showModal()}
+        className="inline-flex min-h-6 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full border border-line bg-white px-1 text-[9px] font-semibold leading-none text-ink sm:min-h-7 sm:text-[10px]"
+      >
+        <RotateCcw size={9} strokeWidth={2.5} aria-hidden />
+        Unpaid
+      </button>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={titleId}
+        className="w-[min(20rem,calc(100vw-2rem))] rounded-3xl border border-line bg-card p-5 text-ink shadow-xl"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <h2 id={titleId} className="font-serif text-lg tracking-tight sm:text-xl">
+          Mark unpaid
+        </h2>
+        <p className="mt-2 text-[11px] leading-5 text-muted sm:text-xs">
+          Mark this interest as unpaid?
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-3 text-[11px] font-semibold text-ink sm:text-xs"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <UnpaidConfirmSubmit />
+        </div>
+      </dialog>
     </form>
   );
 }
 
-function UnpaidSubmit() {
+function UnpaidConfirmSubmit() {
   const pending = useFormStatus().pending;
   return (
     <button
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      aria-label="Mark interest unpaid"
-      className="inline-flex min-h-6 w-full touch-manipulation items-center justify-center gap-0.5 rounded-full border border-line bg-white px-1 text-[9px] font-semibold leading-none text-ink disabled:opacity-60 sm:min-h-7 sm:text-[10px]"
+      className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center gap-1.5 rounded-full bg-green px-3 text-[11px] font-semibold text-white disabled:opacity-60 sm:text-xs"
     >
-      {pending ? (
-        <Spinner size={9} />
-      ) : (
-        <RotateCcw size={9} strokeWidth={2.5} aria-hidden />
-      )}
-      {pending ? "…" : "Unpaid"}
+      {pending ? <Spinner size={14} /> : null}
+      {pending ? "Saving…" : "Confirm"}
     </button>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useActionState } from "react";
 import { recordPayment, type ActionState } from "@/app/actions";
 import { formatINR, isOpen } from "@/lib/format";
@@ -32,6 +32,10 @@ export function PaymentForm({
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState(today);
   const [notes, setNotes] = useState("");
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const kindLabel =
+    kind === "interest" ? "interest" : kind === "principal" ? "overall" : "partial";
 
   return (
     <form
@@ -146,9 +150,45 @@ export function PaymentForm({
           {state.error}
         </p>
       )}
-      <button className={primaryButton} disabled={pending} aria-busy={pending}>
-        {pending ? <PendingLabel>Saving…</PendingLabel> : "Mark as paid"}
+      <button
+        type="button"
+        className={primaryButton}
+        onClick={(event) => {
+          const form = event.currentTarget.form;
+          if (form && !form.reportValidity()) return;
+          dialogRef.current?.showModal();
+        }}
+      >
+        Mark as paid
       </button>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={titleId}
+        className="w-[min(20rem,calc(100vw-2rem))] rounded-3xl border border-line bg-card p-5 text-ink shadow-xl"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <h2 id={titleId} className="font-serif text-lg tracking-tight sm:text-xl">
+          Mark paid
+        </h2>
+        <p className="mt-2 text-[11px] leading-5 text-muted sm:text-xs">
+          Mark {amount ? `₹${amount} ` : "this "}
+          {kindLabel} as paid?
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            className="inline-flex min-h-10 w-full touch-manipulation items-center justify-center rounded-full border border-line bg-white px-3 text-[11px] font-semibold text-ink sm:text-xs"
+            onClick={() => dialogRef.current?.close()}
+          >
+            Cancel
+          </button>
+          <button className={primaryButton} disabled={pending} aria-busy={pending}>
+            {pending ? <PendingLabel>Saving…</PendingLabel> : "Confirm"}
+          </button>
+        </div>
+      </dialog>
     </form>
   );
 }

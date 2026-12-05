@@ -1,17 +1,15 @@
 import Link from "next/link";
 import {
   Archive,
-  ArrowDownLeft,
   ChevronRight,
-  CircleDollarSign,
   Percent,
   Plus,
   Users,
-  Wallet,
 } from "lucide-react";
+import { ActivityTabs } from "@/components/activity-tabs";
 import { BorrowerTabs } from "@/components/borrower-tabs";
 import { DuesList } from "@/components/dues-list";
-import { IconWell, Initials, SectionTitle } from "@/components/icons";
+import { Initials, SectionTitle } from "@/components/icons";
 import { MonthTable } from "@/components/month-table";
 import { DbError, NeonSetup } from "@/components/neon-setup";
 import { Notice } from "@/components/notice";
@@ -19,10 +17,8 @@ import { StatCard, ledgerStatIcons } from "@/components/stat-card";
 import { databaseMode } from "@/lib/db";
 import {
   firstQuery,
-  formatDate,
   formatINR,
   isOpen,
-  paymentLabel,
   safeErrorMessage,
 } from "@/lib/format";
 import { getDashboard, getPersonLedger, type Dashboard } from "@/lib/ledger";
@@ -30,12 +26,6 @@ import { buildMonthTable, nextBill, upcomingDues } from "@/lib/months";
 import { getActor } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-
-function paymentIcon(kind: "interest" | "principal" | "partial") {
-  if (kind === "interest") return Percent;
-  if (kind === "partial") return ArrowDownLeft;
-  return Wallet;
-}
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const actor = await getActor();
@@ -152,39 +142,24 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         )}
       </section>
 
-      <section id="payments">
-        <SectionTitle icon={CircleDollarSign}>Payments</SectionTitle>
-        {data.payments.length === 0 ? (
-          <p className="mt-1.5 text-[11px] text-muted sm:text-xs">None yet.</p>
-        ) : (
-          <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line bg-card shadow-[0_10px_24px_-18px_rgba(30,26,20,0.35)] sm:rounded-2xl">
-            {data.payments.map((payment) => {
-              const Icon = paymentIcon(payment.kind);
-              return (
-                <li key={payment.id}>
-                  <Link
-                    href={`/records/${payment.loanId}`}
-                    className="flex min-h-9 items-center gap-2 px-2.5 py-2 text-[11px] active:bg-paper/70 sm:min-h-10 sm:gap-2.5 sm:px-3 sm:py-2.5 sm:text-xs"
-                  >
-                    <IconWell
-                      icon={Icon}
-                      tone={payment.kind === "interest" ? "copper" : "soft"}
-                      size="sm"
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      <span className="font-medium">{payment.borrowerName}</span>
-                      <span className="block text-[10px] text-muted sm:text-[11px]">
-                        {paymentLabel(payment.kind)} · {formatDate(payment.paidOn)}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-semibold">{formatINR(payment.amount)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      <ActivityTabs
+        payments={data.payments.map((payment) => ({
+          id: payment.id,
+          loanId: payment.loanId,
+          borrowerName: payment.borrowerName,
+          kind: payment.kind,
+          amount: payment.amount,
+          paidOn: payment.paidOn,
+        }))}
+        taken={[...data.loans]
+          .sort((a, b) => b.givenOn.localeCompare(a.givenOn))
+          .map((loan) => ({
+            id: loan.id,
+            borrowerName: loan.borrowerName,
+            principal: loan.principal,
+            givenOn: loan.givenOn,
+          }))}
+      />
     </div>
   );
 }

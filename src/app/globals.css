@@ -83,8 +83,18 @@ summary::-webkit-details-marker {
   display: none;
 }
 
-dialog {
+dialog,
+dialog:modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  translate: -50% -50%;
+  margin: 0;
+  max-width: calc(100vw - 2rem);
   max-height: calc(100dvh - 2rem);
+  overflow: auto;
   color: var(--ink);
 }
 
